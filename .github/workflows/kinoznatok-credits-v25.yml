@@ -1,0 +1,60 @@
+name: КиноЗнаток · Сверка актёров
+on:
+  workflow_dispatch:
+  push:
+    branches: [kinoznatok-tmdb]
+    paths: [.github/workflows/kinoznatok-credits-v25.yml]
+permissions:
+  contents: read
+jobs:
+  cast:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Сверить полные титры по TMDB
+        env:
+          TMDB_READ_TOKEN: ${{ secrets.TMDB_READ_TOKEN }}
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+        run: |
+          cat > .kinoznatok-credits.py <<'PYTHON_SOURCE'
+          """Сохраняет полные списки актёров для вопросов о двух фильмах."""
+          from concurrent.futures import ThreadPoolExecutor
+          from pathlib import Path
+          import json
+          import sys
+
+          from kinoznatok.tmdb.fetch import request, working_auth
+
+
+          def credits(ident, auth):
+              response = request(f'movie/{ident}/credits', auth, language='ru-RU')
+              assert response['id'] == ident
+              cast = [{key:row.get(key) for key in ('id','name','character')} for row in response['cast']
+                      if row.get('id') and row.get('name')]
+              assert cast
+              return ident, cast
+
+
+          def main(films):
+              auth = working_auth()
+              with ThreadPoolExecutor(max_workers=8) as pool:
+                  cast = dict(pool.map(lambda ident:credits(ident,auth), films))
+              out=Path('out/full-cast-v25.json')
+              out.parent.mkdir(exist_ok=True)
+              out.write_text(json.dumps({'source':'TMDB','movies':cast},ensure_ascii=False),encoding='utf-8')
+              print('Карточек с полными титрами:',len(cast))
+
+
+          if __name__=='__main__':
+              main(sorted(set(map(int,sys.argv[1:]))))
+          PYTHON_SOURCE
+          python .kinoznatok-credits.py 644 2048 8960 27046 38336 39253 41978 42952 53129 57781 57809 63715 71662 85317 137113 140607 142884 169104 222935 267481 297802 322075 332512 432091 436270 440630 481848 512195 575828 586373 592717 687163 732684 746036 950387 1081003 1228477 1389450
+      - uses: actions/upload-artifact@v7
+        with:
+          name: kinoznatok-full-cast-v25
+          path: out/full-cast-v25.json
+          if-no-files-found: error
+          retention-days: 30
