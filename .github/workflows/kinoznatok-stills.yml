@@ -1,0 +1,33 @@
+name: КиноЗнаток · Кадры фильмов 2000–2026
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - kinoznatok-tmdb
+    paths:
+      - .github/workflows/kinoznatok-stills.yml
+      - kinoznatok/stills/**
+
+permissions:
+  contents: read
+
+jobs:
+  stills:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Получить кандидатов на кадры из TMDB
+        env:
+          TMDB_READ_TOKEN: ${{ secrets.TMDB_READ_TOKEN }}
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+        run: python3 -m kinoznatok.stills.fetch
+      - name: Сохранить пути к изображениям
+        uses: actions/upload-artifact@v7
+        with:
+          name: kinoznatok-stills-2000-2026
+          path: out/modern-stills.json
+          if-no-files-found: error
+          retention-days: 30
