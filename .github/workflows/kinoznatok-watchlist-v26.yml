@@ -1,0 +1,63 @@
+name: КиноЗнаток · Постеры для списка просмотра
+on:
+  workflow_dispatch:
+  push:
+    branches: [kinoznatok-tmdb]
+    paths: [.github/workflows/kinoznatok-watchlist-v26.yml]
+permissions:
+  contents: read
+jobs:
+  posters:
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Получить пути постеров TMDB
+        env:
+          TMDB_READ_TOKEN: ${{ secrets.TMDB_READ_TOKEN }}
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+        run: |
+          cat > .kinoznatok-posters.py <<'PYTHON_SOURCE'
+          """Сохраняет проверенные пути к постерам для списка просмотра."""
+          from concurrent.futures import ThreadPoolExecutor
+          import json
+          from pathlib import Path
+          import sys
+
+          from kinoznatok.tmdb.fetch import ApiError, media_path, request, working_auth
+
+
+          def poster(ident, auth):
+              try:
+                  film = request(f'movie/{ident}', auth, language='ru-RU')
+              except ApiError as error:
+                  if error.code == 404:
+                      return ident, None
+                  raise
+              if film.get('id') != ident:
+                  raise ValueError(f'ID карточки отличается от запроса: {ident}')
+              return ident, media_path(film, 'poster_path')
+
+
+          def main(films):
+              auth = working_auth()
+              with ThreadPoolExecutor(max_workers=8) as pool:
+                  records = dict(pool.map(lambda ident: poster(ident,auth), films))
+              out = Path('out/watchlist-posters-v26.json')
+              out.parent.mkdir(exist_ok=True)
+              out.write_text(json.dumps({'source':'TMDB','posters':records}),encoding='utf-8')
+              print('Постеры найдены для',sum(path is not None for path in records.values()),'из',len(records),'карточек.')
+
+
+          if __name__ == '__main__':
+              main(sorted(set(map(int,sys.argv[1:]))))
+          PYTHON_SOURCE
+          python .kinoznatok-posters.py 11 13 71 79 85 87 89 104 105 137 144 147 165 194 196 254 329 330 338 346 389 427 439 455 490 508 509 558 568 578 582 593 594 597 598 601 607 620 637 666 675 712 713 746 762 771 772 775 778 780 788 804 826 843 854 864 917 1040 1059 1088 1268 1281 1398 1405 1566 1584 1593 1594 1624 1634 1653 1870 1871 1875 1885 1891 1892 1893 1895 2059 2280 2433 2769 2899 2978 3782 4523 4727 5156 5257 5528 5801 5961 5967 6972 7508 8290 8835 8844 9354 9427 9443 9447 9486 9550 9555 9564 9598 9764 9820 9880 10227 10330 10404 10409 10830 10997 11104 11176 11216 11236 11708 11712 11832 11878 11953 12089 12259 12405 12493 12516 13751 13852 15265 16804 19101 19666 20453 20530 20803 20848 20870 20871 20873 20874 20875 20878 20886 20891 20899 20944 20977 20992 21028 21519 25768 27861 27862 27924 27935 27937 27940 28276 28978 31139 31416 31516 31648 32334 32336 34584 34847 37129 37165 37176 37662 37903 38359 38360 38575 39254 39768 41979 42651 43430 43685 44154 44826 44865 45227 45269 46010 46588 46592 46594 51358 51360 54970 56547 57778 60308 62837 63258 63451 63537 63573 63584 64714 64765 65142 65386 65591 65594 66125 71051 71103 74643 77060 77338 78132 79761 83422 83666 88273 88564 103663 107985 116149 118340 120467 133700 177945 179144 183331 184155 191714 205596 228194 265195 284052 297222 299534 315011 315846 348678 348892 359724 363676 371645 374671 381284 437068 438740 440642 444218 444539 471968 476669 497698 576784 576920 580175 585257 589754 615643 940721 1033774
+      - uses: actions/upload-artifact@v7
+        with:
+          name: kinoznatok-watchlist-posters-v26
+          path: out/watchlist-posters-v26.json
+          if-no-files-found: error
+          retention-days: 30
