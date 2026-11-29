@@ -1,0 +1,140 @@
+name: КиноЗнаток · Новая подборка
+on:
+  workflow_dispatch:
+  push:
+    branches: [kinoznatok-tmdb]
+    paths: [.github/workflows/kinoznatok-expansion.yml]
+permissions:
+  contents: read
+jobs:
+  candidates:
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Запросить карточки и кадры TMDB
+        env:
+          TMDB_READ_TOKEN: ${{ secrets.TMDB_READ_TOKEN }}
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+        run: |
+          echo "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" | base64 --decode | gzip --decompress > /tmp/kinoznatok-excluded.json
+          cat > .kinoznatok-expansion.py <<'PYTHON_SOURCE'
+          """Готовит варианты кадров и карточки новых фильмов для ручного отбора."""
+          from concurrent.futures import ThreadPoolExecutor
+          from datetime import date, datetime
+          import json
+          from pathlib import Path
+          import re
+          from unicodedata import normalize
+          from zoneinfo import ZoneInfo
+
+          from kinoznatok.modern.fetch import age_for
+          from kinoznatok.tmdb.fetch import ApiError, media_path, request, working_auth
+
+
+          def key(title):
+              return ' '.join(re.findall(r'[^\W_]+', normalize('NFKC', title or '').lower().replace('ё', 'е')))
+
+
+          def detail(auth, ident, year, cutoff, excluded_titles):
+              try:
+                  film = request(f'movie/{ident}', auth, language='ru-RU', append_to_response='credits,release_dates')
+              except ApiError as error:
+                  if error.code == 404:
+                      return None
+                  raise
+              when = date.fromisoformat(film['release_date']) if film.get('release_date') else None
+              if not when or when.year != year or when > cutoff or film.get('status') != 'Released':
+                  return None
+              if any((oy, key(film.get(field))) in excluded_titles
+                     for oy in range(year-1, year+2) for field in ('title', 'original_title')):
+                  return None
+              if not film.get('title') or not media_path(film, 'poster_path') or film.get('adult') or film.get('video'):
+                  return None
+              age, rating_source = age_for(film)
+              if age >= 18:
+                  return None
+              credits = film.get('credits') or {}
+              cast = [
+                  {'name': r['name'], 'role': r['character'], 'profile': media_path(r, 'profile_path'), 'id': r['id']}
+                  for r in credits.get('cast', [])[:18] if r.get('name') and r.get('character') and r.get('id')
+              ]
+              directors = list(dict.fromkeys(r['name'] for r in credits.get('crew', []) if r.get('name') and r.get('job') == 'Director'))
+              if not directors or len(cast) < 4:
+                  return None
+              images = request(f'movie/{ident}/images', auth, include_image_language='null')
+              stills = list(dict.fromkeys(p for image in images.get('backdrops', [])
+                                         if image.get('iso_639_1') is None and image.get('width', 0) >= 780
+                                         and (p := media_path(image, 'file_path'))))[:7]
+              if not stills:
+                  return None
+              return {'id': ident, 'year': year, 'release_date': when.isoformat(), 'title': film['title'],
+                      'original_title': film.get('original_title'), 'language': film.get('original_language'),
+                      'genres': [[g['id'], g['name']] for g in film.get('genres', [])],
+                      'countries': [[c['iso_3166_1'], c['name']] for c in film.get('production_countries', [])],
+                      'age': age, 'age_source': rating_source, 'directors': directors, 'cast': cast,
+                      'stills': stills, 'poster_path': film['poster_path'], 'runtime': film.get('runtime'),
+                      'source_url': f'https://www.themoviedb.org/movie/{ident}'}
+
+
+          def by_year(auth, year, cutoff, excludes):
+              blocked, titles = excludes
+              found = []
+              for language, desired, pages, votes in [('ru', 6, 3, 5), (None, 9, 3, 75 if year < 2025 else 20)]:
+                  eligible = []
+                  for page in range(1, pages+1):
+                      options = {'language':'ru-RU','include_adult':'false','include_video':'false',
+                                 'primary_release_date.gte':f'{year}-01-01',
+                                 'primary_release_date.lte': min(cutoff, date(year,12,31)).isoformat(),
+                                 'without_genres':'16,27,99','sort_by':'vote_count.desc','vote_count.gte':votes,'page':page}
+                      if language:
+                          options['with_original_language'] = language
+                      response = request('discover/movie', auth, **options)
+                      rows = [m for m in response.get('results',[]) if m.get('id') and m['id'] not in blocked
+                              and m.get('poster_path') and (language or m.get('original_language')!='ru')]
+                      if language:
+                          rows.sort(key=lambda r: not bool(set(r.get('genre_ids',[])) & {35,80,878,9648,53}))
+                      for row in rows:
+                          film = detail(auth, row['id'], year, cutoff, titles)
+                          if film:
+                              eligible.append(film)
+                          if len(eligible) >= desired:
+                              break
+                      if len(eligible) >= desired or page >= response.get('total_pages', 1):
+                          break
+                  found.extend(eligible)
+              if len(found)<4:
+                  raise ValueError(f'{year}: только {len(found)} кандидатов.')
+              return found
+
+
+          def main(path):
+              exclusions = json.loads(Path(path).read_bytes())
+              blocked = set(exclusions['ids'])
+              titles = {(year,key(title)) for year,title in exclusions['titles']}
+              cutoff = datetime.now(ZoneInfo('Europe/Moscow')).date()
+              auth = working_auth()
+              films = []
+              years = range(2000, 2027)
+              with ThreadPoolExecutor(max_workers=12) as pool:
+                  for year, rows in zip(years, pool.map(lambda y: by_year(auth,y,cutoff,(blocked,titles)),years)):
+                      films.extend(rows)
+                      print(f'{year}: {len(rows)} кандидатов', flush=True)
+              out = Path('out/expansion-candidates.json')
+              out.parent.mkdir(exist_ok=True)
+              out.write_text(json.dumps({'source':'TMDB','as_of':cutoff.isoformat(),'records':films},ensure_ascii=False),encoding='utf-8')
+
+
+          if __name__ == '__main__':
+              import sys
+              main(sys.argv[1])
+          PYTHON_SOURCE
+          python .kinoznatok-expansion.py /tmp/kinoznatok-excluded.json
+      - uses: actions/upload-artifact@v7
+        with:
+          name: kinoznatok-expansion-candidates
+          path: out/expansion-candidates.json
+          if-no-files-found: error
+          retention-days: 30
