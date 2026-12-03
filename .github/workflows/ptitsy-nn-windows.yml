@@ -110,7 +110,16 @@ jobs:
           node --check app/core86.js
           node --check app/upgrade86.js
           node --check scripts/test_ai.cjs
+      - name: Recover complete media from the verified 8.7.0 installer
+        id: previous-build
+        if: github.ref == 'refs/heads/feature/ptitsy-8.7.1-nizhny-design'
+        timeout-minutes: 18
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./scripts/restore_windows87_media.ps1
       - name: Restore validated offline catalog cache
+        if: steps.previous-build.outputs.ready != 'true'
         id: media-cache
         uses: actions/cache/restore@v4
         with:
@@ -124,6 +133,7 @@ jobs:
             ptitsy-nn-media-v10-${{ runner.os }}-
             ptitsy-nn-media-v9-${{ runner.os }}-
       - name: Check complete offline media cache
+        if: steps.previous-build.outputs.ready != 'true'
         id: existing-catalog
         shell: pwsh
         run: |
@@ -134,13 +144,14 @@ jobs:
             Write-Host "Offline cache is incomplete; licensed materials will be fetched again."
             "ready=false" >> $env:GITHUB_OUTPUT
           }
+          exit 0
       - name: Reaudit cached audio before packaging
-        if: steps.existing-catalog.outputs.ready == 'true'
+        if: steps.previous-build.outputs.ready == 'true' || steps.existing-catalog.outputs.ready == 'true'
         run: |
           python -u scripts/audit_audio.py
           python scripts/verify_cache.py
       - name: Generate offline catalog and download licensed real media
-        if: steps.existing-catalog.outputs.ready != 'true'
+        if: steps.previous-build.outputs.ready != 'true' && steps.existing-catalog.outputs.ready != 'true'
         timeout-minutes: 100
         run: |
           python -m py_compile scripts/make_catalog.py
@@ -161,7 +172,7 @@ jobs:
           BIRDS_MAX_BUDGET_SECONDS: '210'
           BIRDS_ULTRA_BUDGET_SECONDS: '360'
       - name: Enrich every bird description from Wikipedia
-        if: steps.existing-catalog.outputs.ready != 'true'
+        if: steps.previous-build.outputs.ready != 'true' && steps.existing-catalog.outputs.ready != 'true'
         timeout-minutes: 27
         run: |
           python -m py_compile scripts/enrich_articles.py
@@ -169,6 +180,7 @@ jobs:
         env:
           BIRDS_WIKI_BUDGET_SECONDS: '420'
       - name: Restore and verify exact archived 8.4 audio baseline
+        if: steps.previous-build.outputs.ready != 'true'
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
@@ -194,6 +206,7 @@ jobs:
             if ($LASTEXITCODE -ne 0) { throw 'Could not save persistent 8.4 backup on GitHub' }
           }
       - name: Audit preserved recordings and collect unreviewed candidates
+        if: steps.previous-build.outputs.ready != 'true'
         timeout-minutes: 18
         shell: pwsh
         run: |
@@ -210,10 +223,12 @@ jobs:
           python -u scripts/find_voice_candidates85.py
           if ($LASTEXITCODE -ne 0) { throw '8.5 candidate search failed' }
       - name: Export 8.7 unreviewed licensed candidate report
+        if: steps.previous-build.outputs.ready != 'true'
         run: |
           python scripts/candidate_review86.py
           if ($LASTEXITCODE -ne 0) { throw '8.7 candidate review appendix failed' }
       - name: Stage licensed real Xeno-canto audio for safe offline human listening
+        if: steps.previous-build.outputs.ready != 'true'
         timeout-minutes: 16
         shell: pwsh
         env:
@@ -230,6 +245,7 @@ jobs:
             throw 'Invalid preview provenance/count or misleading review verification'
           }
       - name: Add licensed recordings to the main bird catalog without pre-listening
+        if: steps.previous-build.outputs.ready != 'true'
         timeout-minutes: 20
         shell: pwsh
         env:
@@ -250,6 +266,7 @@ jobs:
             throw 'Import evidence invalid or original 265 recordings missing; refusing release'
           }
       - name: Fill missing species from open-license Wikimedia Commons audio
+        if: steps.previous-build.outputs.ready != 'true'
         timeout-minutes: 12
         shell: pwsh
         run: |
@@ -260,6 +277,7 @@ jobs:
             throw 'Commons source quality metadata invalid'
           }
       - name: Fill missing species from Tierstimmenarchiv licensed recordings
+        if: steps.previous-build.outputs.ready != 'true'
         timeout-minutes: 18
         shell: pwsh
         run: |
@@ -278,6 +296,7 @@ jobs:
           python scripts/candidate_review86.py
           if ($LASTEXITCODE -ne 0) { throw 'Final candidate report failed' }
       - name: Find final missing bird calls in research-grade iNaturalist field recordings
+        if: steps.previous-build.outputs.ready != 'true'
         timeout-minutes: 13
         shell: pwsh
         run: |
@@ -295,6 +314,7 @@ jobs:
           }
           Write-Host "Final voice coverage: $($report.after) / 298; still missing $($report.remaining)."
       - name: Restore six personal-use calls and replace rejected wind-only eagle audio
+        if: steps.previous-build.outputs.ready != 'true'
         shell: pwsh
         env:
           XENO_CANTO_API_KEY: ${{ secrets.XENO_CANTO_API_KEY }}
@@ -321,6 +341,7 @@ jobs:
           Write-Host "Remaining to goal: $($c.milestone298.shortfall)"
           if ($c.birdCalls -lt 261) { throw '7.9 proved 261 species; cannot regress below this audited baseline' }
       - name: Recheck incomplete photos and articles from licensed sources
+        if: steps.previous-build.outputs.ready != 'true'
         timeout-minutes: 12
         shell: pwsh
         run: |
@@ -329,11 +350,13 @@ jobs:
         env:
           BIRDS_FILL_76_BUDGET_SECONDS: '300'
       - name: Install visually reviewed photographs for 12 bird species
+        if: steps.previous-build.outputs.ready != 'true'
         shell: pwsh
         run: |
           python -u scripts/repair_bird_photos91.py
           if ($LASTEXITCODE -ne 0) { throw 'Reviewed photo installation failed' }
       - name: Audit all 298 bird photographs and replace egg/nest images where possible
+        if: steps.previous-build.outputs.ready != 'true'
         timeout-minutes: 14
         run: python -u scripts/photo_guard82.py
         env:
@@ -375,12 +398,14 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw '8.4 releases require all 264 voices attained by 8.2, including three recovered species' }
 
       - name: Prepare offline map of Nizhny Novgorod Oblast and coarsened sightings
+        if: steps.previous-build.outputs.ready != 'true'
         # May use independently confirmed CC-licensed research observations
         # from iNaturalist place 134584 when GBIF is temporarily unavailable.
         # Zero real multi-day sightings must still fail release tests.
         timeout-minutes: 18
         run: python -u scripts/make_habitat.py
       - name: Download open OSM extract and make detailed offline geographic layers
+        if: steps.previous-build.outputs.ready != 'true'
         timeout-minutes: 13
         shell: pwsh
         run: |
@@ -389,9 +414,11 @@ jobs:
           node --check app/atlas-ultra-data.js
           node --check app/spectrogram74.js
       - name: Fetch and SHA256 validate real Apache-2.0 Perch v2 regional ONNX model
+        if: steps.previous-build.outputs.ready != 'true'
         timeout-minutes: 14
         run: python -u scripts/prepare_ai.py
       - name: Download actual MIT bird image classifier with pinned SHA256 and label mapping
+        if: steps.previous-build.outputs.ready != 'true'
         timeout-minutes: 15
         run: python -u scripts/prepare_vision80.py
       - name: Verify generated JS and catalog
