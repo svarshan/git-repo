@@ -32,21 +32,40 @@ function readSettings(){
  try{return JSON.parse(localStorage.getItem('ptitsy-nn.ui3.settings.v1')||'{}')||{};}
  catch{return {};}
 }
+const craftControls=document.querySelectorAll('[data-craft-choice]');
+const craftSelect=$('#ui3-craft');
+function saveSettings(changes){
+ const next={...readSettings(),...changes};
+ try{localStorage.setItem('ptitsy-nn.ui3.settings.v1',JSON.stringify(next));}catch{}
+ applySettings(next);
+}
 function applySettings(s){
+ const craft=s.craft==='gzhel'?'gzhel':'khokhloma';
+ document.body.dataset.craft=craft;
+ for(const button of craftControls){
+  button.setAttribute('aria-pressed',String(button.dataset.craftChoice===craft));
+ }
+ if(craftSelect)craftSelect.value=craft;
  document.body.classList.toggle('ui3-brighter',!!s.bright);
  document.body.classList.toggle('ui3-compact',!!s.compact);
- document.body.classList.toggle('ui3-no-motion',!!s.reduceMotion);
+ const reduceMotion=!!s.reduceMotion||window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+ document.body.classList.toggle('ui3-no-motion',reduceMotion);
  for(const [id,key] of [['ui3-bright','bright'],['ui3-compact','compact'],['ui3-motion','reduceMotion']]){
   const control=$('#'+id);if(control)control.checked=!!s[key];
  }
 }
 applySettings(readSettings());
+window.matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',()=>{
+ applySettings(readSettings());
+});
+for(const button of craftControls){
+ button.addEventListener('click',()=>saveSettings({craft:button.dataset.craftChoice}));
+}
+craftSelect?.addEventListener('change',()=>saveSettings({craft:craftSelect.value}));
 for(const [id,key] of [['ui3-bright','bright'],['ui3-compact','compact'],['ui3-motion','reduceMotion']]){
  const control=$('#'+id);
  control?.addEventListener('change',()=>{
-  const next={...readSettings(),[key]:control.checked};
-  try{localStorage.setItem('ptitsy-nn.ui3.settings.v1',JSON.stringify(next));}catch{}
-  applySettings(next);
+  saveSettings({[key]:control.checked});
  });
 }
 function renderMetrics(){

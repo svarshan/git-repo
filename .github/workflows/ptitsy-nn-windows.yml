@@ -1,4 +1,4 @@
-name: Птицы НН — Windows EXE 8.7
+name: Птицы НН — Windows EXE 8.7.1
 on:
   workflow_dispatch:
     inputs:
@@ -12,7 +12,7 @@ on:
       - 'PtitsyNN/**'
       - '.github/workflows/ptitsy-nn-windows.yml'
   push:
-    branches: [master]
+    branches: [master, feature/ptitsy-8.7.1-nizhny-design]
     paths:
       - 'PtitsyNN/**'
       - '.github/workflows/ptitsy-nn-windows.yml'
@@ -506,30 +506,30 @@ jobs:
       - name: Upload screenshots and QA evidence separately
         uses: actions/upload-artifact@v4
         with:
-          name: Ptitsy-NN-8.7-Evidence
+          name: Ptitsy-NN-8.7.1-Evidence
           path: PtitsyNN/dist/release-evidence/**/*
           if-no-files-found: error
           retention-days: 30
       - name: Upload Portable EXE separately for reliable single-file download
         uses: actions/upload-artifact@v4
         with:
-          name: Ptitsy-NN-8.7-Portable-only
-          path: PtitsyNN/dist/MoOLVa-8.7-Portable-x64.exe
+          name: Ptitsy-NN-8.7.1-Portable-only
+          path: PtitsyNN/dist/MoOLVa-8.7.1-Portable-x64.exe
           compression-level: 0
           if-no-files-found: error
           retention-days: 30
       - name: Upload Setup EXE separately
         uses: actions/upload-artifact@v4
         with:
-          name: Ptitsy-NN-8.7-Setup-only
-          path: PtitsyNN/dist/MoOLVa-8.7-Setup-x64.exe
+          name: Ptitsy-NN-8.7.1-Setup-only
+          path: PtitsyNN/dist/MoOLVa-8.7.1-Setup-x64.exe
           compression-level: 0
           if-no-files-found: error
           retention-days: 30
       - name: Preserve authentic media and source manifest as independent recovery artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Ptitsy-NN-8.7-Media-Snapshot
+          name: Ptitsy-NN-8.7.1-Media-Snapshot
           path: |
             PtitsyNN/app/media/audio/**
             PtitsyNN/app/data.js
@@ -547,7 +547,7 @@ jobs:
       - name: Upload EXE installers and coverage report
         uses: actions/upload-artifact@v4
         with:
-          name: Ptitsy-NN-8.7-Windows
+          name: Ptitsy-NN-8.7.1-Windows
           path: |
             PtitsyNN/dist/*.exe
             PtitsyNN/dist/SHA256SUMS.txt

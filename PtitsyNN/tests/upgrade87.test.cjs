@@ -39,15 +39,15 @@ test('8.7 unique audio variants and source-scoped season evidence',()=>{
 });
 test('8.7 desktop release has original icon, QA cockpit, source backup, both EXEs and real screenshots',()=>{
  const pkg=JSON.parse(read('package.json')),html=read('app/index.html'),wf=read('../.github/workflows/ptitsy-nn-windows.yml'),main=read('main.cjs');
- assert.equal(pkg.version,'8.7.0');
+ assert.match(pkg.version,/^8\.7\.\d+$/);
  assert.equal(pkg.build.win.icon,'build/moolva.ico');
- assert.equal(pkg.build.nsis.artifactName,'MoOLVa-8.7-Setup-'+'$'+'{arch}.exe');
- assert.equal(pkg.build.portable.artifactName,'MoOLVa-8.7-Portable-'+'$'+'{arch}.exe');
+ assert.equal(pkg.build.nsis.artifactName,'MoOLVa-'+pkg.version+'-Setup-'+'$'+'{arch}.exe');
+ assert.equal(pkg.build.portable.artifactName,'MoOLVa-'+pkg.version+'-Portable-'+'$'+'{arch}.exe');
  for(const id of ['media87','m87Kpis','m87Missing','m87Results','m87Bird','m87Season','m87Export','m87Backup'])assert.ok(html.includes('id="'+id+'"'),id);
  for(const name of ['core87.js','upgrade87.js','upgrade87.css'])assert.ok(html.includes(name),name);
  assert.ok(wf.includes('scripts/last_voice94.py'));
  assert.ok(wf.includes('voice_guard85.py'));
- assert.ok(wf.includes('Ptitsy-NN-8.7-Setup-only'));
- assert.ok(wf.includes('Ptitsy-NN-8.7-Portable-only'));
+ assert.ok(wf.includes('Ptitsy-NN-'+pkg.version+'-Setup-only'));
+ assert.ok(wf.includes('Ptitsy-NN-'+pkg.version+'-Portable-only'));
  assert.ok(main.includes("'08-pro-max-8.7.png','media87'"));
 });

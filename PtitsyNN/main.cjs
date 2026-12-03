@@ -48,7 +48,7 @@ function candidates(logits,labels){
  return pick.map(([i,v])=>({label:labels[i],score:Math.round(Math.exp(v-max)/sum*10000)/100})).filter(x=>x.score>0);
 }
 function window(){
- const w=new BrowserWindow({title:'MoOLVa 8.7 — Орнитологический интеллект',icon:path.join(__dirname,'build','moolva.png'),width:1480,height:920,minWidth:820,minHeight:580,backgroundColor:'#07101d',autoHideMenuBar:true,show:!evidenceMode,
+ const w=new BrowserWindow({title:'MoOLVa 8.7.1 — Птицы Нижегородской области',icon:path.join(__dirname,'build','moolva.png'),width:1480,height:920,minWidth:820,minHeight:580,backgroundColor:'#190e10',autoHideMenuBar:true,show:!evidenceMode,
   webPreferences:{nodeIntegration:false,contextIsolation:true,sandbox:true,webSecurity:true,offscreen:evidenceMode,preload:path.join(__dirname,'preload.cjs')}});
  w.webContents.on('will-navigate',e=>e.preventDefault());
  w.webContents.setWindowOpenHandler(({url})=>{try{

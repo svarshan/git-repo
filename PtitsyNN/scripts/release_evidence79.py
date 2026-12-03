@@ -84,7 +84,7 @@ def finalize():
     coverage=json.loads((BASE/'data'/'coverage.json').read_text(encoding='utf-8-sig'))
     voices=json.loads((DIST/'voice-inventory.json').read_text(encoding='utf-8'))
     version=json.loads((BASE/'package.json').read_text(encoding='utf-8'))['version']
-    if smoke.get('version')!=version or version!='8.7.0':raise ValueError('Executable version differs from release')
+    if smoke.get('version') != version:raise ValueError('Executable version differs from release')
     if voices['withPrimaryVoice']!=coverage.get('birdCalls'):raise ValueError('Coverage changed after inventory')
     if coverage.get('species')!=298 or coverage.get('photos')!=298 or coverage.get('articles')!=298:
         raise ValueError('8.4 integrity gate: missing species, real photos, or articles')

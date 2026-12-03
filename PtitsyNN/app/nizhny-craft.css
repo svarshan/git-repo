@@ -1,0 +1,359 @@
+/* The photographs and ornament are bundled with the atlas for offline use. */
+body[data-craft] {
+  --paper: #180e10;
+  --panel: #26171a;
+  --panel-solid: #2e1d21;
+  --ink: #fff3d4;
+  --muted: #ceb9a1;
+  --line: #69423a;
+  --blue: #f1c778;
+  --brick: #a7262b;
+  --sky: #eabc65;
+  --ui3-panel: var(--panel);
+  --ui3-border: var(--line);
+  --ui3-blue: var(--blue);
+  --craft-nav: #231215;
+  --craft-active: #572426;
+  --craft-field: #1c1114;
+  --craft-button: #ac2d33;
+  --craft-button-hover: #c64043;
+  --craft-button-ink: #fff9ee;
+  --craft-shadow: #0c050a3b;
+  --craft-focus: #ffd285;
+  --craft-ornament: url("landmarks/khokhloma.png");
+  --craft-hero-veil: linear-gradient(90deg, #170b10f5 0%, #211018e8 28%, #27181a76 59%, #2512170a 85%), linear-gradient(0deg,#1d0c12b8,transparent 58%);
+  --craft-backdrop: linear-gradient(125deg,#2c1a21 0%,#180e10 68%);
+  --craft-bright: #3a2729;
+  color-scheme: dark;
+  color: var(--ink);
+  background: var(--craft-backdrop);
+}
+body[data-craft="gzhel"] {
+  --paper: #edf4fe;
+  --panel: #fff;
+  --panel-solid: #e6effc;
+  --ink: #112d56;
+  --muted: #415e82;
+  --line: #b7cdea;
+  --blue: #174e97;
+  --brick: #245caa;
+  --sky: #3168b4;
+  --craft-nav: #f2f7ff;
+  --craft-active: #d7e7fc;
+  --craft-field: #f8fbff;
+  --craft-button: #2058a4;
+  --craft-button-hover: #174681;
+  --craft-button-ink: #fff;
+  --craft-shadow: #173c741d;
+  --craft-focus: #1654a3;
+  --craft-ornament: url("landmarks/gzhel.png");
+  --craft-hero-veil: linear-gradient(90deg,#0a244bef 0%,#123258e1 28%,#153b6270 60%,#264a7110 84%), linear-gradient(0deg,#112f55c2,transparent 58%);
+  --craft-backdrop: linear-gradient(135deg,#dceafb 0%,#f4f8ff 65%);
+  --craft-bright: #f8fbff;
+  color-scheme: light;
+}
+body[data-craft].ui3-brighter {
+  --panel: var(--craft-bright);
+  --panel-solid: var(--craft-bright);
+}
+body[data-craft]::before { display: none; }
+body[data-craft] .sidebar {
+  background: var(--craft-nav);
+  border-color: var(--line);
+  box-shadow: 8px 0 32px var(--craft-shadow);
+}
+body[data-craft] :is(.brand, .top) {
+  background: var(--panel);
+  border-color: var(--line);
+  color: var(--ink);
+}
+body[data-craft] .brand strong { color: var(--ink); }
+body[data-craft] :is(.brand small, .brand span, .sidefoot, .sidefoot span, .sidefoot small, .top-title, .m77-pins-title) {
+  color: var(--muted);
+}
+body[data-craft] :is(.crest, .sidefoot, .sidebar .m76-nav-bottom, .sidebar .m76-nav-sub) { border-color: var(--line); }
+body[data-craft] .crest { background: var(--panel-solid); }
+body[data-craft] .ui3-sideart {
+  background: var(--craft-ornament) center / auto 98px no-repeat, var(--panel-solid);
+  border-color: var(--line);
+}
+body[data-craft] .sidebar nav :is(button, summary) { color: var(--ink); }
+body[data-craft] .sidebar nav :is(button, summary) .navico { color: var(--blue); }
+body[data-craft] .sidebar nav :is(button:hover, button.navactive, summary:hover, details[open] > summary),
+body[data-craft] .sidebar nav .m76-nav-group:has(.navactive) > summary {
+  background: var(--craft-active);
+  box-shadow: inset 3px 0 var(--sky);
+  color: var(--ink);
+}
+body[data-craft] :is(.top-search, .top-tools > button, .m76-collapse) {
+  background: var(--craft-field);
+  border-color: var(--line);
+  color: var(--ink);
+}
+body[data-craft] :is(.top-search .navico, .top-tools > button .navico) { color: var(--blue); }
+body[data-craft] .top-search input,
+body[data-craft] .top-search input::placeholder { color: var(--muted); }
+body[data-craft] .top-search:focus-within { outline: 2px solid var(--craft-focus); outline-offset: 2px; }
+body[data-craft] :is(.top-tools > button, .m76-collapse):hover { background: var(--craft-active); color: var(--ink); }
+
+.craft-picker {
+  display: flex;
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--craft-field);
+}
+.top .craft-picker button {
+  display: flex;
+  gap: 5px;
+  justify-content: center;
+  align-items: center;
+  width: auto;
+  height: auto;
+  min-height: 34px;
+  padding: 5px 9px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: var(--ink);
+  background: transparent;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 600;
+}
+.top .craft-picker button::before {
+  content: "";
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border: 1px solid #fff9;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #b52330 44%, #f5bc57 45%);
+}
+.top .craft-picker button[data-craft-choice="gzhel"]::before {
+  background: linear-gradient(135deg, #fff 44%, #2b60ac 45%);
+  border-color: #749ad1;
+}
+.top .craft-picker button:hover,
+.top .craft-picker button[aria-pressed="true"] { background: var(--craft-active); color: var(--ink); }
+.top .craft-picker button[aria-pressed="true"] { border-color: var(--line); }
+
+body[data-craft] .ui3-hero {
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 330px;
+  margin: 0 0 18px;
+  padding: clamp(24px, 4vw, 55px);
+  display: grid;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: var(--craft-nav);
+  box-shadow: 0 12px 30px var(--craft-shadow);
+}
+.craft-landmarks, .craft-photo {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.craft-landmarks { z-index: -2; }
+.craft-photo { background-size: cover; transition: opacity 330ms ease; }
+.craft-photo-kremlin {
+  background-image: url("landmarks/kremlin.jpg");
+  background-position: center 57%;
+}
+.craft-photo-strelka {
+  background-image: url("landmarks/strelka.jpg");
+  background-position: center 66%;
+  opacity: 0;
+}
+body[data-craft="gzhel"] .craft-photo-strelka { opacity: 1; }
+body[data-craft] .ui3-hero::before,
+body[data-craft] .ui3-hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+body[data-craft] .ui3-hero::before { z-index: -1; background: var(--craft-hero-veil); }
+body[data-craft] .ui3-hero::after {
+  z-index: -1;
+  background: var(--craft-ornament) right top / min(275px, 41%) auto no-repeat;
+  opacity: .8;
+}
+.craft-hero-content { max-width: 580px; }
+body[data-craft] .ui3-hero h1 {
+  margin: 0;
+  color: #fff7ea;
+  font: 600 clamp(33px,4.4vw,63px)/1.06 Georgia,serif;
+  letter-spacing: -.025em;
+  text-wrap: balance;
+  text-shadow: 0 2px 18px #090e1b90;
+}
+body[data-craft] .ui3-hero .ui3-sub {
+  margin: 0 0 12px;
+  color: #ffd58a;
+  font: 700 11px/1.4 "Segoe UI",sans-serif;
+  letter-spacing: .2em;
+  text-transform: uppercase;
+}
+body[data-craft="gzhel"] .ui3-hero .ui3-sub { color: #c3dfff; }
+body[data-craft] .ui3-hero p {
+  margin: 13px 0 19px;
+  color: #fff7ea;
+  font: 400 15px/1.55 "Segoe UI",sans-serif;
+  text-shadow: 0 1px 5px #000;
+}
+body[data-craft] .atlas7-launch { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
+body[data-craft] .atlas7-launch button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--craft-button);
+  border: 1px solid #faf0dc70;
+  color: var(--craft-button-ink);
+  border-radius: 10px;
+}
+body[data-craft] .atlas7-launch button:hover { background: var(--craft-button-hover); }
+body[data-craft] .atlas7-launch button .navico { width: 19px; height: 19px; }
+body[data-craft] .atlas7-launch button + button { background: #101721bb; }
+body[data-craft] .atlas7-launch button + button:hover { background: #273344ed; }
+body[data-craft] .ui3-hero .loc {
+  display: inline-block;
+  position: static;
+  color: #fff8f1;
+  background: #101721d9;
+  border-color: #f5e8d080;
+}
+.craft-landmark-labels { position: absolute; right: 16px; bottom: 13px; max-width: calc(100% - 32px); }
+body[data-craft="gzhel"] .craft-caption-kremlin,
+body[data-craft="khokhloma"] .craft-caption-strelka { display: none; }
+.craft-credits { scroll-margin-block-start: 24px; }
+body[data-craft].ui3-compact .ui3-hero { min-height: 278px; padding-block: 26px 42px; }
+body[data-craft] .ui3-dashboard { margin-top: 0; }
+body[data-craft] .ui3-dashboard > .living-note { margin: 8px 4px 13px; }
+
+body[data-craft] :is(.ui3-panel, .ui3-feature, .ui3-view-panel, .ui3-catalog-header .filters, .filters, .bird,
+  .longtext, .journalrow, .living-section, .living-panel, .living-card, .habitat-map-wrap, .habitat-selection,
+  .m75-panel, .m77-dialog, .m77-settings, .m77-journal-panel, .m78-panel, .m80-panel, .m81-panel,
+  .m83-panel, .m84-panel, .m86-panel, .m87, .m87-panel, .modal, .dialogbody, .audio-pro,
+  .voice-lab-list, .voice-lab-detail, .ultra-tracks, .passport5, .compare-slot) {
+  color: var(--ink);
+  border-color: var(--line);
+  background: var(--panel);
+}
+body[data-craft] :is(.ui3-settings-list label, .ui3-info-card, .ui3-bar, .habitat-stat, .ai6-result,
+  .six-compare-card, .passport5-grid > div, .passport6-topics section, .m77-item, .m78-sound-grid > section,
+  .m80-species, .m81-card, .m83-card, .m83-metrics div, .m86-panel section, .m86-stat,
+  .m87-hero, .m87-kpi, .m87-bird, .m87-tags span, .m87-note, .voice-lab-bird) {
+  color: var(--ink);
+  border-color: var(--line);
+  background: var(--panel-solid);
+}
+body[data-craft] :is(.ui3-feature-media, .ui3-feature[data-view="journal"] .ui3-feature-media, .photo, .detailphoto) {
+  background: radial-gradient(ellipse at 60% 100%,var(--craft-active),var(--craft-field));
+  color: var(--blue);
+}
+body[data-craft] :is(h1, h2, h3, h4, .ui3-view-title, .living-title, .metrics strong, .m83-metrics strong,
+  .m86-stat strong, .m87-kpi strong, .m87-bird strong, .habitat-stat strong, .living-card-info strong,
+  .ui3-mini, .ui3-mini strong, .passport5-grid b, .journalrow strong, .audio-pro-title, .ultra-title,
+  .ui3-feature-content strong, .ui3-feature-content::after) {
+  color: var(--ink);
+}
+body[data-craft] :is(.ui3-feature-content p, .ui3-panel-caption, .ui3-view-intro, .ui3-settings-list label,
+  .ui3-metrics span, .m76-settings-hint, .living-intro, .living-note, .m83-muted, .m83-card p,
+  .m84-item p, .m86-panel .m86-intro, .m86-stat small, .m86-media-card small, .m87-hero p, .m87 small,
+  .m87-muted, .habitat-stat small, .habitat-side p, .habitat-source, .living-card-info small,
+  .m78-controls label, .m81-note, .passport6-topics p, .six-compare-card > em, .six-compare-properties dd,
+  .m77-item small, .m77-palette-actions p, .minor, .latin, .journalrow small, .materials-summary,
+  .ui3-mini-materials, .audio-pro-time, .audio-pro-muted, .voice-lab-muted, .ultra-small) { color: var(--muted); }
+body[data-craft] :is(a, .actions button, .ui3-panel-head .navico, .ui3-feature-media .navico,
+  .ui3-metric-symbol, .ui3-panel-head button, .audio-pro-source, .living-links a, .m87-panel a,
+  .m83-card a, .m83-status, .m86-feedback, .m78-note strong) { color: var(--blue); }
+body[data-craft] .metrics.ui3-metrics article {
+  border-color: var(--line) !important;
+  background: var(--panel);
+  box-shadow: 0 7px 20px var(--craft-shadow);
+}
+body[data-craft] .ui3-metrics .ui3-metric-symbol { color: var(--blue); }
+body[data-craft] .ui3-metrics article:nth-child(n) .ui3-bar i { background: var(--sky); }
+body[data-craft] :is(.ui3-catalog-header, .ui3-mini img, .ui3-mini .ui3-missing, .audio-pro-feedback) { border-color: var(--line); }
+body[data-craft] :is(.ui3-feature:hover, .bird:hover) { border-color: var(--sky); box-shadow: 0 10px 24px var(--craft-shadow); }
+body[data-craft] :is(.view, .dialogbody, .m77-dialog) :is(select, textarea, input:not([type="checkbox"],[type="radio"],[type="range"],[type="file"])) {
+  background: var(--craft-field);
+  border-color: var(--line);
+  color: var(--ink);
+}
+body[data-craft] :is(input[type="checkbox"], input[type="radio"], input[type="range"]) { accent-color: var(--craft-button); }
+body[data-craft] .ui3-settings-list select { padding: 7px 12px; border: 1px solid var(--line); border-radius: 8px; }
+body[data-craft] :is(.view, .dialogbody, .m77-dialog) button:not(.ui3-feature, .loc, .ui3-mini, .habitat-pin, .habitat-town, .living-chip) {
+  border-color: var(--line);
+  background: var(--panel-solid);
+  color: var(--ink);
+}
+body[data-craft] :is(.view, .dialogbody, .m77-dialog) button:not(.ui3-feature, .loc, .ui3-mini, .habitat-pin, .habitat-town, .living-chip):hover:not(:disabled) {
+  border-color: var(--sky);
+  background: var(--craft-active);
+  color: var(--ink);
+}
+body[data-craft] :is(.view, .dialogbody) :is(.primary, .living-button, button[aria-pressed="true"]):not(.habitat-pin, .habitat-town, .atlas7-launch button),
+body[data-craft] .audio-pro button.audio-pro-play {
+  border-color: var(--craft-button) !important;
+  background: var(--craft-button) !important;
+  color: var(--craft-button-ink) !important;
+}
+body[data-craft] :is(.view, .dialogbody) :is(.primary, .living-button, button[aria-pressed="true"]):not(.habitat-pin, .habitat-town, .atlas7-launch button):hover:not(:disabled) {
+  background: var(--craft-button-hover) !important;
+}
+body[data-craft] .view .atlas7-launch button { background: var(--craft-button); border-color: #fff6; color: var(--craft-button-ink); }
+body[data-craft] .view .atlas7-launch button:hover:not(:disabled) { background: var(--craft-button-hover); color: var(--craft-button-ink); }
+body[data-craft] .view .atlas7-launch button + button { background: #101721d9; }
+body[data-craft] .view .atlas7-launch button + button:hover:not(:disabled) { background: #273344ed; }
+body[data-craft="gzhel"] .material-flag.voice-yes { background: #e3f4ea; color: #176345; border-color: #9dc8b3; }
+body[data-craft="gzhel"] .material-flag.voice-no { background: #e8eef6; color: #324c71; border-color: #bac9db; }
+body[data-craft="gzhel"] .material-flag.article-yes { background: #e6efff; color: #174c96; border-color: #afc8ed; }
+body[data-craft="gzhel"] .material-flag.article-brief { background: #fff0d6; color: #764917; border-color: #d6bd91; }
+
+body[data-craft] :is(button, summary, select, a, input):focus-visible {
+  outline: 2px solid var(--craft-focus);
+  outline-offset: 3px;
+}
+body[data-craft] .ui3-hero :is(button, a):focus-visible { outline-color: #fff9dc; }
+body[data-craft] :is(.sidebar, .brand, .top, .ui3-panel, .ui3-view-panel, .living-section, .metrics article) {
+  transition: background-color 200ms ease, border-color 200ms ease, color 200ms ease;
+}
+body[data-craft] :is(button, summary):not(.habitat-pin, .habitat-town) {
+  transition: background-color 200ms ease, border-color 200ms ease, box-shadow 200ms ease,
+    color 200ms ease, translate 170ms ease, scale 130ms ease;
+}
+@media (hover: hover) {
+  body[data-craft]:not(.ui3-no-motion) :is(.ui3-feature, .craft-picker button, .atlas7-launch button, .living-button):hover:not(:disabled) {
+    translate: 0 -2px;
+  }
+  body[data-craft] .ui3-feature:hover { transform: none; }
+}
+body[data-craft]:not(.ui3-no-motion) button:active:not(:disabled, .habitat-pin, .habitat-town) { scale: .975; }
+body[data-craft]:not(.ui3-no-motion) :is(.view, .modal, .m77-dialog):not([hidden]) {
+  animation: craft-enter 250ms cubic-bezier(.2,.65,.3,1) both;
+}
+@keyframes craft-enter {
+  from { opacity: 0; translate: 0 7px; }
+}
+@media (max-width: 760px) {
+  body[data-craft] .top { flex-wrap: wrap; gap: 8px; }
+  body[data-craft] .top-search { flex: 1 1 240px; min-width: 140px; width: auto; }
+  body[data-craft] .top-tools { flex: 0 0 auto; }
+  body[data-craft] .sidebar nav .m76-nav-group[open] .m76-nav-sub { background: var(--panel); border-color: var(--line); }
+  body[data-craft] .ui3-hero { min-height: 300px; padding: 24px 20px 59px; border-radius: 16px; }
+  body[data-craft].ui3-compact .ui3-hero { padding-bottom: 59px; }
+  body[data-craft] .ui3-hero::before { background: linear-gradient(90deg,#17121de6,#1c1c3380), var(--craft-hero-veil); }
+  .craft-landmark-labels { right: 10px; bottom: 10px; max-width: calc(100% - 20px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  body[data-craft] *, body[data-craft] *::before, body[data-craft] *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
