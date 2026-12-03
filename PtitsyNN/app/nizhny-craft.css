@@ -182,7 +182,7 @@ body[data-craft] .ui3-hero::after {
   opacity: .8;
 }
 .craft-hero-content { max-width: 580px; }
-body[data-craft] .ui3-hero h1 {
+body[data-craft] .ui3-hero .craft-hero-content h1 {
   margin: 0;
   color: #fff7ea;
   font: 600 clamp(33px,4.4vw,63px)/1.06 Georgia,serif;
@@ -226,8 +226,8 @@ body[data-craft] .ui3-hero .loc {
   border-color: #f5e8d080;
 }
 .craft-landmark-labels { position: absolute; right: 16px; bottom: 13px; max-width: calc(100% - 32px); }
-body[data-craft="gzhel"] .craft-caption-kremlin,
-body[data-craft="khokhloma"] .craft-caption-strelka { display: none; }
+body[data-craft="gzhel"] .ui3-hero .craft-caption-kremlin,
+body[data-craft="khokhloma"] .ui3-hero .craft-caption-strelka { display: none; }
 .craft-credits { scroll-margin-block-start: 24px; }
 body[data-craft].ui3-compact .ui3-hero { min-height: 278px; padding-block: 26px 42px; }
 body[data-craft] .ui3-dashboard { margin-top: 0; }
