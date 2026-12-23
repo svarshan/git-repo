@@ -1,0 +1,98 @@
+name: MoOLVa Archiver · Windows x64
+
+on:
+  push:
+    branches: [feature/moolva-archiver-native]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: moolva-archiver-native
+  cancel-in-progress: false
+
+jobs:
+  portable:
+    runs-on: windows-2022
+    timeout-minutes: 16
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: app/go.mod
+          cache-dependency-path: app/go.sum
+
+      - name: Fetch and verify 7-Zip Extra
+        run: |
+          $archive = Join-Path $env:RUNNER_TEMP '7z2606-extra.7z'
+          $url = 'https://github.com/ip7z/7zip/releases/download/26.06/7z2606-extra.7z'
+          curl.exe -fsSL --retry 3 $url -o $archive
+          if ($LASTEXITCODE -ne 0) { throw '7-Zip Extra download failed' }
+          if ((Get-FileHash $archive -Algorithm SHA256).Hash -ne '396c180f12d2247c24b0b1fcd482c6fc2a2700f61211ffede1061dd971f5e104') {
+            throw 'Unexpected 7-Zip Extra checksum'
+          }
+          $tool = Join-Path $env:ProgramFiles '7-Zip\7z.exe'
+          if (!(Test-Path $tool)) { $tool = (Get-Command 7z.exe -ErrorAction Stop).Source }
+          $engine = New-Item -ItemType Directory -Force 'app/engine'
+          & $tool e -y "-o$($engine.FullName)" $archive 'x64/7za.exe'
+          if ($LASTEXITCODE -ne 0) { throw 'Cannot extract 7za.exe' }
+          if ((Get-FileHash 'app/engine/7za.exe' -Algorithm SHA256).Hash -ne 'dd3757f31c97e33776f2590317d4fb12f2da075db3dbb1e3f94d0f2a01d84ffa') {
+            throw 'Unexpected 7za.exe checksum'
+          }
+
+      - name: Build and test Windows x64
+        working-directory: app
+        env:
+          GOARCH: amd64
+          CGO_ENABLED: '0'
+          MOOLVA_TEST_ENGINE: '1'
+        run: |
+          go run github.com/tc-hib/go-winres@v0.3.3 make --arch amd64
+          if ($LASTEXITCODE -ne 0) { throw 'Resource build failed' }
+          go test -buildvcs=false -v ./...
+          if ($LASTEXITCODE -ne 0) { throw 'Windows tests failed' }
+          New-Item -ItemType Directory -Force ../dist | Out-Null
+          go build -buildvcs=false -trimpath '-ldflags=-s -w -H=windowsgui' -o ../dist/MoOLVa_Archiver_1.1_Portable_x64.exe .
+          if ($LASTEXITCODE -ne 0) { throw 'Desktop build failed' }
+
+      - name: Verify the native window opens
+        run: |
+          $exe = (Resolve-Path 'dist/MoOLVa_Archiver_1.1_Portable_x64.exe').Path
+          $process = Start-Process -FilePath $exe -PassThru
+          try {
+            $deadline = (Get-Date).AddSeconds(18)
+            do {
+              Start-Sleep -Milliseconds 250
+              $process.Refresh()
+            } until ($process.HasExited -or $process.MainWindowTitle -eq 'MoOLVa Архиватор 1.1' -or (Get-Date) -ge $deadline)
+            if ($process.HasExited -or $process.MainWindowTitle -ne 'MoOLVa Архиватор 1.1') {
+              throw "Expected a native archive window, observed '$($process.MainWindowTitle)'"
+            }
+            if (!$process.CloseMainWindow() -or !$process.WaitForExit(5000)) {
+              throw 'The archive window did not close normally'
+            }
+          } finally {
+            if (!$process.HasExited) { Stop-Process -Id $process.Id -Force }
+          }
+
+      - name: Package
+        run: |
+          Copy-Item README.md dist/
+          Copy-Item -Recurse licenses dist/
+          $exe = Get-Item dist/MoOLVa_Archiver_1.1_Portable_x64.exe
+          $hash = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  $($exe.Name)" | Set-Content -Encoding ascii dist/SHA256.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MoOLVa-Archiver-1.1-Portable-x64
+          path: dist/
+          if-no-files-found: error
+          retention-days: 30
