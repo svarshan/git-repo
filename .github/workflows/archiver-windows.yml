@@ -56,23 +56,23 @@ jobs:
         run: |
           go run github.com/tc-hib/go-winres@v0.3.3 make --arch amd64
           if ($LASTEXITCODE -ne 0) { throw 'Resource build failed' }
-          go test -buildvcs=false -v ./...
+          go test -buildvcs=false -timeout=90s -v ./...
           if ($LASTEXITCODE -ne 0) { throw 'Windows tests failed' }
           New-Item -ItemType Directory -Force ../dist | Out-Null
-          go build -buildvcs=false -trimpath '-ldflags=-s -w -H=windowsgui' -o ../dist/MoOLVa_Archiver_1.1_Portable_x64.exe .
+          go build -buildvcs=false -trimpath '-ldflags=-s -w -H=windowsgui' -o ../dist/MoOLVa_Archiver_1.2_Portable_x64.exe .
           if ($LASTEXITCODE -ne 0) { throw 'Desktop build failed' }
 
       - name: Verify the native window opens
         run: |
-          $exe = (Resolve-Path 'dist/MoOLVa_Archiver_1.1_Portable_x64.exe').Path
+          $exe = (Resolve-Path 'dist/MoOLVa_Archiver_1.2_Portable_x64.exe').Path
           $process = Start-Process -FilePath $exe -PassThru
           try {
             $deadline = (Get-Date).AddSeconds(18)
             do {
               Start-Sleep -Milliseconds 250
               $process.Refresh()
-            } until ($process.HasExited -or $process.MainWindowTitle -eq 'MoOLVa Архиватор 1.1' -or (Get-Date) -ge $deadline)
-            if ($process.HasExited -or $process.MainWindowTitle -ne 'MoOLVa Архиватор 1.1') {
+            } until ($process.HasExited -or $process.MainWindowTitle -eq 'MoOLVa Архиватор 1.2' -or (Get-Date) -ge $deadline)
+            if ($process.HasExited -or $process.MainWindowTitle -ne 'MoOLVa Архиватор 1.2') {
               throw "Expected a native archive window, observed '$($process.MainWindowTitle)'"
             }
             if (!$process.CloseMainWindow() -or !$process.WaitForExit(5000)) {
@@ -86,13 +86,13 @@ jobs:
         run: |
           Copy-Item README.md dist/
           Copy-Item -Recurse licenses dist/
-          $exe = Get-Item dist/MoOLVa_Archiver_1.1_Portable_x64.exe
+          $exe = Get-Item dist/MoOLVa_Archiver_1.2_Portable_x64.exe
           $hash = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLowerInvariant()
           "$hash  $($exe.Name)" | Set-Content -Encoding ascii dist/SHA256.txt
 
       - uses: actions/upload-artifact@v4
         with:
-          name: MoOLVa-Archiver-1.1-Portable-x64
+          name: MoOLVa-Archiver-1.2-Portable-x64
           path: dist/
           if-no-files-found: error
           retention-days: 30

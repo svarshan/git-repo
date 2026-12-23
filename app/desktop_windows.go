@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -11,7 +12,7 @@ import (
 	d "github.com/lxn/walk/declarative"
 )
 
-const appTitle = "MoOLVa Архиватор 1.1"
+const appTitle = "MoOLVa Архиватор 1.2"
 
 var conflictChoices = []string{"Сохранить обе версии", "Пропустить", "Заменить"}
 
@@ -22,11 +23,14 @@ type archiveRow struct {
 }
 
 type desktop struct {
-	window   *walk.MainWindow
-	tabs     *walk.TabWidget
-	progress *walk.ProgressBar
-	status   *walk.Label
-	busy     bool
+	window         *walk.MainWindow
+	tabs           *walk.TabWidget
+	progress       *walk.ProgressBar
+	status         *walk.Label
+	busy           bool
+	stop           context.CancelFunc
+	closeAfterWork bool
+	cancelButton   *walk.PushButton
 
 	archivePath       *walk.LineEdit
 	destination       *walk.LineEdit
@@ -81,7 +85,10 @@ func (ui *desktop) createWindow() error {
 			d.Label{Text: "MoOLVa Архиватор", Font: d.Font{Family: "Segoe UI", PointSize: 19, Bold: true}},
 			d.TabWidget{AssignTo: &ui.tabs, StretchFactor: 1, Pages: []d.TabPage{ui.openPage(), ui.createPage(), ui.batchPage()}},
 			d.ProgressBar{AssignTo: &ui.progress, Visible: false},
-			d.Label{AssignTo: &ui.status, Text: "Готово к работе"},
+			d.Composite{Layout: d.HBox{MarginsZero: true}, Children: []d.Widget{
+				d.Label{AssignTo: &ui.status, Text: "Готово к работе", StretchFactor: 1},
+				d.PushButton{AssignTo: &ui.cancelButton, Text: "Отмена", Visible: false, OnClicked: ui.cancelWork},
+			}},
 		},
 	}
 	if err := window.Create(); err != nil {
@@ -93,6 +100,8 @@ func (ui *desktop) createWindow() error {
 	ui.window.Closing().Attach(func(canceled *bool, _ walk.CloseReason) {
 		if ui.busy {
 			*canceled = true
+			ui.closeAfterWork = true
+			ui.cancelWork()
 		}
 	})
 	return nil
@@ -196,22 +205,68 @@ func (ui *desktop) error(text string) {
 	walk.MsgBox(ui.window, appTitle, text, walk.MsgBoxIconError)
 }
 
-func (ui *desktop) start(text string, work func() func()) {
+func (ui *desktop) cancelWork() {
+	if !ui.busy || ui.stop == nil {
+		return
+	}
+	ui.stop()
+	ui.cancelButton.SetEnabled(false)
+	ui.status.SetText("Отменяю операцию…")
+}
+
+func (ui *desktop) start(text string, measured bool, work func(context.Context, progressReport) func()) {
 	if ui.busy {
 		return
 	}
+	ctx, stop := context.WithCancel(context.Background())
 	ui.busy = true
+	ui.stop = stop
 	ui.tabs.SetEnabled(false)
-	ui.status.SetText(text)
+	ui.cancelButton.SetEnabled(true)
+	ui.cancelButton.SetVisible(true)
 	ui.progress.SetVisible(true)
-	ui.progress.SetMarqueeMode(true)
+	ui.progress.SetMarqueeMode(!measured)
+	if measured {
+		ui.progress.SetRange(0, 100)
+		ui.progress.SetValue(0)
+		text += " 0%"
+	}
+	ui.status.SetText(text)
 	go func() {
-		done := work()
+		var report progressReport
+		if measured {
+			lastPercent, lastStage := -1, ""
+			report = func(percent int, stage string) {
+				if ctx.Err() != nil || (percent == lastPercent && stage == lastStage) {
+					return
+				}
+				lastPercent, lastStage = percent, stage
+				ui.window.Synchronize(func() {
+					if ctx.Err() == nil {
+						ui.progress.SetValue(percent)
+						ui.status.SetText(fmt.Sprintf("%s · %d%%", stage, percent))
+					}
+				})
+			}
+		}
+		done := work(ctx, report)
 		ui.window.Synchronize(func() {
+			wasCanceled := ctx.Err() != nil
+			stop()
+			ui.stop = nil
 			ui.busy = false
+			if ui.closeAfterWork {
+				ui.window.Close()
+				return
+			}
 			ui.progress.SetMarqueeMode(false)
 			ui.progress.SetVisible(false)
+			ui.cancelButton.SetVisible(false)
 			ui.tabs.SetEnabled(true)
+			if wasCanceled {
+				ui.status.SetText("Операция отменена. Уже готовые файлы сохранены.")
+				return
+			}
 			ui.status.SetText("Готово к работе")
 			done()
 		})
@@ -258,8 +313,8 @@ func (ui *desktop) acceptPaths(paths []string) {
 }
 
 func (ui *desktop) loadArchive(filename, target string) {
-	ui.start("Читаю содержимое архива…", func() func() {
-		info, err := previewArchive(filename, target)
+	ui.start("Читаю содержимое архива…", false, func(ctx context.Context, _ progressReport) func() {
+		info, err := previewArchive(ctx, filename, target)
 		return func() {
 			if err != nil {
 				ui.error(err.Error())
@@ -330,8 +385,8 @@ func (ui *desktop) chooseTarget() {
 
 func (ui *desktop) checkArchive() {
 	filename := ui.preview.Path
-	ui.start("Проверяю целостность архива…", func() func() {
-		err := validateArchive(filename)
+	ui.start("Проверяю целостность архива…", false, func(ctx context.Context, _ progressReport) func() {
+		err := validateArchive(ctx, filename)
 		return func() {
 			if err != nil {
 				ui.error(err.Error())
@@ -367,9 +422,9 @@ func (ui *desktop) extract(selected string) {
 		return
 	}
 	filename, target := ui.preview.Path, ui.preview.Target
-	ui.start("Распаковываю архив…", func() func() {
-		result, err := extractArchive(filename, target, policy, selected)
-		current, previewErr := previewArchive(filename, target)
+	ui.start("Распаковываю архив…", false, func(ctx context.Context, _ progressReport) func() {
+		result, err := extractArchive(ctx, filename, target, policy, selected)
+		current, previewErr := previewArchive(ctx, filename, target)
 		return func() {
 			if previewErr == nil {
 				ui.preview = current
@@ -452,14 +507,14 @@ func (ui *desktop) compress() {
 		return
 	}
 	target := paths[0]
-	ui.start("Создаю архивы…", func() func() {
+	ui.start("Архивация…", true, func(ctx context.Context, report progressReport) func() {
 		if separate {
-			results := createBatch(sources, target, format, level, verify)
+			results := createBatch(ctx, sources, target, format, level, verify, report)
 			return func() {
 				ui.showReport("Создание архивов", formatBatch(results, creationReport))
 			}
 		}
-		result, err := createArchive(sources, target, format, level, verify)
+		result, err := createArchive(ctx, sources, target, format, level, verify, report)
 		return func() {
 			if err != nil {
 				ui.error(err.Error())
@@ -477,8 +532,8 @@ func (ui *desktop) extractMany() {
 	}
 	archives := append([]string(nil), ui.archives...)
 	parent := ui.batchParent
-	ui.start("Распаковываю архивы по очереди…", func() func() {
-		results := extractBatch(archives, parent, policy)
+	ui.start("Распаковываю архивы по очереди…", false, func(ctx context.Context, _ progressReport) func() {
+		results := extractBatch(ctx, archives, parent, policy)
 		return func() { ui.showReport("Пакетная распаковка", formatBatch(results, extractionReport)) }
 	})
 }
