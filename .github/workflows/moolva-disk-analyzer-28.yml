@@ -1,0 +1,50 @@
+name: MoOLVa Disk Analyzer 2.8 Portable
+on:
+  push:
+    branches: [feature/moolva-disk-analyzer-2.8-multidrive]
+    paths:
+      - 'MoOLVa-Disk-Analyzer-2.8/**'
+      - '.github/workflows/moolva-disk-analyzer-28.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  portable:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Windows portable executable
+        shell: pwsh
+        working-directory: MoOLVa-Disk-Analyzer-2.8
+        run: |
+          [IO.File]::WriteAllBytes((Join-Path $PWD 'MoOLVa.ico'), [Convert]::FromBase64String((Get-Content icon.base64 -Raw).Trim()))
+          cmd.exe /d /c BUILD.bat
+          if ($LASTEXITCODE -ne 0) { throw 'Compilation failed' }
+          if (-not (Test-Path 'MoOLVa_Disk_Analyzer_2.8.exe')) { throw 'EXE missing' }
+      - name: Smoke test
+        shell: pwsh
+        working-directory: MoOLVa-Disk-Analyzer-2.8
+        run: |
+          $report = Join-Path $PWD 'self-test.txt'
+          $p = Start-Process -FilePath (Join-Path $PWD 'MoOLVa_Disk_Analyzer_2.8.exe') -ArgumentList @('--self-test', ('"' + $report + '"')) -PassThru -Wait
+          if (Test-Path $report) { Get-Content $report }
+          if ($p.ExitCode -ne 0 -or -not (Test-Path $report)) { throw "Smoke test failed: $($p.ExitCode)" }
+      - name: Package portable and recovery files
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path dist -Force | Out-Null
+          Copy-Item MoOLVa-Disk-Analyzer-2.8/MoOLVa_Disk_Analyzer_2.8.exe dist/
+          Copy-Item MoOLVa-Disk-Analyzer-2.8/self-test.txt dist/
+          if (Test-Path MoOLVa-Disk-Analyzer-2.8/Winter-preview.png) { Copy-Item MoOLVa-Disk-Analyzer-2.8/Winter-preview.png dist/ }
+          if (Test-Path MoOLVa-Disk-Analyzer-2.8/preview-warning.txt) { Copy-Item MoOLVa-Disk-Analyzer-2.8/preview-warning.txt dist/ }
+          foreach ($n in @('snow-test.txt','Snow-off-preview.png','Night-dialog-preview.png','selector-test.txt')) { if (Test-Path "MoOLVa-Disk-Analyzer-2.8/$n") { Copy-Item "MoOLVa-Disk-Analyzer-2.8/$n" dist/ } }
+          Copy-Item MoOLVa-Disk-Analyzer-2.8/README.md dist/
+          $hash = (Get-FileHash dist/MoOLVa_Disk_Analyzer_2.8.exe -Algorithm SHA256).Hash
+          "$hash  MoOLVa_Disk_Analyzer_2.8.exe" | Set-Content dist/SHA256.txt
+          Compress-Archive -Path MoOLVa-Disk-Analyzer-2.8/*.cs,MoOLVa-Disk-Analyzer-2.8/*.bat,MoOLVa-Disk-Analyzer-2.8/*.manifest,MoOLVa-Disk-Analyzer-2.8/icon.base64,MoOLVa-Disk-Analyzer-2.8/photo.base64,MoOLVa-Disk-Analyzer-2.8/README.md -DestinationPath dist/Source-Recovery.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MoOLVa-Disk-Analyzer-2.8-Portable
+          path: dist/
+          retention-days: 90
