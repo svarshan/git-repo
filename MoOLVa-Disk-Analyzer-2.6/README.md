@@ -1,0 +1,2 @@
+# MoOLVa Disk Analyzer 2.6 Night Drive
+New automotive-inspired interface with the supplied reference photo embedded in the EXE, dark metal gradients, icy LED accents, custom main window chrome, larger candidate metrics and blue-toned file map. Candidate-only cleaning rules from 2.5 retained, with manual review for downloaded installers and models. Full-app snow and click-through modal snow retained; no automatic deletion. Windows file pickers and OS confirmations remain standard. Portable EXE.
