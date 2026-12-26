@@ -1,0 +1,2 @@
+# MoOLVa Disk Analyzer 2.4 Night Drive • Winter
+Graphite and icy-blue palette based on the reference. Rounded controls, themed in-app alerts, dialog windows and tables. Full-client-area per-pixel snow layer; click-through, non-activating, hidden when inactive/minimized, and hidden with animation timer stopped when switched off. Windows file pickers and OS recycle confirmations are intentionally retained. Portable EXE built on Windows using .NET Framework. No installation needed. Snow switch saved locally. 
