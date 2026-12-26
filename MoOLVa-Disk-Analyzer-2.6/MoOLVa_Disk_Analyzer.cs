@@ -328,14 +328,14 @@ partial class MainForm:NightWindow {
  SoftField ReadPath(string t){return new SoftField{Text=t,ReadOnly=true,TabStop=false,Dock=DockStyle.Fill,BackColor=SoftPaint.Field,ForeColor=Theme.Muted,Margin=new Padding(0,2,0,2),Font=new Font("Segoe UI",ProConfig.Font(10))};}
  void CopyPath(){if(selected!=null)try{Clipboard.SetText(selected.Path);status.Text="Путь скопирован.";}catch(Exception x){SoftAlert.Show(x.Message);}}
  void ShowEntry(){if(selected==null)return;var n=selected;
-  using(var f=new SnowForm{Text="Свойства объекта",StartPosition=FormStartPosition.CenterParent,Size=new Size(690,350),MinimumSize=new Size(380,240),BackColor=Theme.Back,ForeColor=Theme.Text,Font=Font,AutoScaleMode=AutoScaleMode.Dpi}){
+  using(var f=new NightDialog{Text="Свойства объекта",StartPosition=FormStartPosition.CenterParent,Size=new Size(690,350),MinimumSize=new Size(380,240),BackColor=Theme.Back,ForeColor=Theme.Text,Font=Font,AutoScaleMode=AutoScaleMode.Dpi}){
    var b=new TextBox{Dock=DockStyle.Fill,Multiline=true,ReadOnly=true,BorderStyle=BorderStyle.None,WordWrap=true,ScrollBars=ScrollBars.Vertical,BackColor=Theme.Panel,ForeColor=Theme.Text,Font=Font,Text="Имя: "+n.Name+"\r\n\r\nПуть: "+n.Path+"\r\n\r\nРазмер: "+Theme.Size(n.Bytes)+" ("+n.Bytes.ToString("N0")+" байт)\r\nТип: "+n.Category+(n.Dir?"\r\nФайлов: "+n.Files.ToString("N0")+"\r\nПапок: "+n.Folders.ToString("N0"):"\r\nИзменён: "+n.Modified.ToLocalTime().ToString("G"))+(n.Incomplete?"\r\nДанные неполные":"")};f.Controls.Add(b);f.ShowDialog(this);
   }
  }
  void ShowStatistics(){
   if(data==null||busy)return;
   var grouped=data.Files.Where(n=>!n.Removed).GroupBy(n=>n.Category).Select(g=>new{Category=g.Key,Size=g.Sum(n=>n.Bytes),Count=g.Count()}).OrderByDescending(g=>g.Size).ToList();
-  using(var f=new SnowForm{Text="Статистика по источнику",StartPosition=FormStartPosition.CenterParent,Size=new Size(760,540),MinimumSize=new Size(440,320),BackColor=Theme.Back,ForeColor=Theme.Text,Font=Font,AutoScaleMode=AutoScaleMode.Dpi}){
+  using(var f=new NightDialog{Text="Статистика по источнику",StartPosition=FormStartPosition.CenterParent,Size=new Size(760,540),MinimumSize=new Size(440,320),BackColor=Theme.Back,ForeColor=Theme.Text,Font=Font,AutoScaleMode=AutoScaleMode.Dpi}){
    var g=new DataGridView{Dock=DockStyle.Fill,ReadOnly=true,AllowUserToAddRows=false,AllowUserToDeleteRows=false,RowHeadersVisible=false,AutoSizeColumnsMode=DataGridViewAutoSizeColumnsMode.Fill,BackgroundColor=Theme.Panel,EnableHeadersVisualStyles=false,BorderStyle=BorderStyle.None};
    g.DefaultCellStyle.BackColor=Theme.Panel;g.DefaultCellStyle.ForeColor=Theme.Text;g.ColumnHeadersDefaultCellStyle.BackColor=Theme.Back;g.ColumnHeadersDefaultCellStyle.ForeColor=Theme.Text;
    g.Columns.Add("category","Категория");g.Columns.Add("size","Размер");g.Columns.Add("count","Файлов");g.Columns.Add("share","Доля");

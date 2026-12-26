@@ -42,12 +42,30 @@ namespace MoOLVa{
   protected override void OnMouseLeave(EventArgs e){base.OnMouseLeave(e);hover=-1;Invalidate();}
   protected override void OnMouseDown(MouseEventArgs e){base.OnMouseDown(e);var f=FindForm();if(f==null||e.Button!=MouseButtons.Left)return;int hit=Hit(e.Location);if(hit>=0)return;if(e.Clicks==2){ToggleMax(f);return;}if(f.WindowState==FormWindowState.Normal){ReleaseCapture();SendMessage(f.Handle,0xA1,new IntPtr(2),IntPtr.Zero);}}
   protected override void OnMouseUp(MouseEventArgs e){base.OnMouseUp(e);var f=FindForm();if(f==null||e.Button!=MouseButtons.Left)return;int hit=Hit(e.Location);if(hit==0)f.WindowState=FormWindowState.Minimized;else if(hit==1)ToggleMax(f);else if(hit==2)f.Close();}
-  static void ToggleMax(Form f){f.MaximizedBounds=Screen.FromControl(f).WorkingArea;f.WindowState=f.WindowState==FormWindowState.Maximized?FormWindowState.Normal:FormWindowState.Maximized;}
+  static void ToggleMax(Form f){var win=f as NightWindow;if(win!=null)win.SetMaximizedWorkArea();f.WindowState=f.WindowState==FormWindowState.Maximized?FormWindowState.Normal:FormWindowState.Maximized;}
   protected override void Dispose(bool disposing){if(disposing&&photo!=null)photo.Dispose();base.Dispose(disposing);}
  }
  class NightWindow:SnowForm{
   public NightWindow(){FormBorderStyle=FormBorderStyle.None;Padding=new Padding(3);}
-  protected override void OnShown(EventArgs e){MaximizedBounds=Screen.FromControl(this).WorkingArea;base.OnShown(e);}
+  public void SetMaximizedWorkArea(){MaximizedBounds=Screen.FromControl(this).WorkingArea;}
+  protected override void OnShown(EventArgs e){SetMaximizedWorkArea();base.OnShown(e);}
   protected override void WndProc(ref Message m){base.WndProc(ref m);if(m.Msg==0x84&&WindowState==FormWindowState.Normal&&m.Result.ToInt32()==1){long lp=m.LParam.ToInt64();Point pt=PointToClient(new Point(unchecked((short)(lp&0xffff)),unchecked((short)((lp>>16)&0xffff))));int edge=7;bool left=pt.X<edge,right=pt.X>=ClientSize.Width-edge,top=pt.Y<edge,bottom=pt.Y>=ClientSize.Height-edge;if(top&&left)m.Result=(IntPtr)13;else if(top&&right)m.Result=(IntPtr)14;else if(bottom&&left)m.Result=(IntPtr)16;else if(bottom&&right)m.Result=(IntPtr)17;else if(left)m.Result=(IntPtr)10;else if(right)m.Result=(IntPtr)11;else if(top)m.Result=(IntPtr)12;else if(bottom)m.Result=(IntPtr)15;}}
  }
+ class NightDialog:NightWindow{
+  [DllImport("user32.dll")] static extern bool ReleaseCapture();
+  [DllImport("user32.dll")] static extern IntPtr SendMessage(IntPtr hwnd,int msg,IntPtr wp,IntPtr lp);
+  bool installed;
+  public NightDialog(){ShowInTaskbar=false;FormBorderStyle=FormBorderStyle.None;}
+  protected override void OnLoad(EventArgs e){
+   if(!installed){installed=true;FormBorderStyle=FormBorderStyle.None;var top=new Panel{Dock=DockStyle.Top,Height=38,BackColor=Theme.Back,Padding=new Padding(8,3,4,3)};
+    var caption=new Label{Dock=DockStyle.Fill,Text=Text,TextAlign=ContentAlignment.MiddleLeft,ForeColor=Theme.Accent,Font=new Font("Segoe UI",10,FontStyle.Bold)};
+    var close=new WinterButton{Dock=DockStyle.Right,Width=36,Text="×",Font=new Font("Segoe UI",13,FontStyle.Regular),BackColor=Theme.Panel,ForeColor=Theme.Text,FlatStyle=FlatStyle.Flat,TabStop=false};close.Click+=(s,a)=>Close();
+    MouseEventHandler drag=(s,a)=>{if(a.Button==MouseButtons.Left){ReleaseCapture();SendMessage(Handle,0xA1,new IntPtr(2),IntPtr.Zero);}};
+    top.MouseDown+=drag;caption.MouseDown+=drag;top.Controls.Add(caption);top.Controls.Add(close);Controls.Add(top);top.SendToBack();
+    var wa=Screen.FromControl(this).WorkingArea;Height=Math.Min(Height+38,wa.Height);
+   }
+   base.OnLoad(e);
+  }
+ }
+
 }
