@@ -16,17 +16,17 @@ partial class MainForm{
  Button markButton,clearMarks,batchButton;Label markInfo;
  int filterVersion;bool filterBusy;CancellationTokenSource filterCts;
  void BuildSelection(FlowLayoutPanel actions){
-  markButton=ButtonText("Отметить видимые",145,false);clearMarks=ButtonText("Снять отметки",125,false);batchButton=ButtonText("В корзину отмеченные",175,false);batchButton.ForeColor=Color.FromArgb(220,100,95);
+  markButton=ButtonText("Отметить кеш",145,false);clearMarks=ButtonText("Снять отметки",125,false);batchButton=ButtonText("В корзину отмеченные",175,false);batchButton.ForeColor=Color.FromArgb(220,100,95);
   markInfo=LabelText("Отмечено: 0",10,Theme.Muted,FontStyle.Bold);
   actions.Controls.Add(markButton);actions.Controls.Add(clearMarks);actions.Controls.Add(batchButton);actions.Controls.Add(markInfo);
-  markButton.Click+=(s,e)=>{if(busy||filterBusy)return;foreach(var n in rows.Where(n=>!n.Dir&&!n.Removed))marked.Add(n);UpdateMarks();grid.Invalidate();};
+  markButton.Click+=(s,e)=>{if(busy||filterBusy)return;foreach(var n in rows.Where(n=>!n.Dir&&!n.Removed&&!ProRules.NeedsReview(n)))marked.Add(n);UpdateMarks();grid.Invalidate();};
   clearMarks.Click+=(s,e)=>{marked.Clear();UpdateMarks();grid.Invalidate();};
   batchButton.Click+=(s,e)=>BatchRecycle();
  }
  void UpdateMarks(){
   if(markInfo==null)return;marked.RemoveWhere(n=>n.Removed);
   markInfo.Text="Отмечено: "+marked.Count.ToString("N0")+" • "+Theme.Size(marked.Sum(n=>n.Bytes));
-  markButton.Enabled=!busy&&!filterBusy&&rows.Any(n=>!n.Dir&&!n.Removed);
+  markButton.Enabled=!busy&&!filterBusy&&rows.Any(n=>!n.Dir&&!n.Removed&&!ProRules.NeedsReview(n));
   clearMarks.Enabled=!busy&&marked.Count>0;
   batchButton.Enabled=!busy&&!filterBusy&&marked.Count>0;
  }

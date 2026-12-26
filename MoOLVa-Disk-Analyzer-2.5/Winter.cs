@@ -80,10 +80,10 @@ partial class MainForm{
  public void PrepareWinterPreview(){
   // Synthetic illustration for CI screenshots only. No disk deletion or real user paths.
   var demo=new ScanResult();var root=new Entry(@"C:\DEMO (тестовый пример)",null,true);demo.Root=root;
-  string[] names={"Qwen-27B.gguf","Msty_x64.exe","Setup_Ollama.exe","cache_data.tmp","crash.dmp","Project.safetensors","old.log","Installer.exe"};string[] reasons={"Скачанная модель — проверить","Кеш обновления","Установщик — проверить","Старый временный файл","Дамп сбоя","Скачанная модель — проверить","Старый временный файл","Установщик — проверить"};
+  string[] names={"Qwen-27B.gguf","Msty_x64.exe","Setup_Ollama.exe","cache_data.tmp","crash.dmp","Project.safetensors","old.log","Installer.exe"};string[] reasons={"Модель: проверить","Кеш обновления","EXE: проверить","Старые временные","Дамп сбоя","Модель: проверить","Старые временные","EXE: проверить"};
   int[] sizes={9,2,2,1,1,5,1,1};
   for(int j=0;j<names.Length;j++){var n=new Entry(System.IO.Path.Combine(root.Path,names[j]),root,false);n.Bytes=(long)sizes[j]*1024*1024*1024;n.Files=1;n.CleanupReason=reasons[j];n.Modified=new DateTime(2026,12,25);root.Children.Add(n);demo.Files.Add(n);root.Bytes+=n.Bytes;root.Files++;}
-  this.data=demo;folder=root;marked.Add(demo.Files[0]);marked.Add(demo.Files[5]);RefreshView();status.Text="Демонстрационные данные • проверка интерфейса GitHub";UpdateActions();
+  this.data=demo;folder=root;marked.Add(demo.Files[1]);marked.Add(demo.Files[3]);RefreshView();status.Text="Демонстрационные данные • проверка интерфейса GitHub";UpdateActions();
  }
 }
 

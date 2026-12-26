@@ -37,15 +37,16 @@ static class ProRules {
   if(modified>=DateTime.UtcNow.AddDays(-7))return "";
   string ext=Path.GetExtension(path).ToLowerInvariant(),local=Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
   if(PendingUpdater(path))return "Кеш обновления";
-  if(DownloadInstaller(path))return "Установщик — проверить";
-  if(Under(path,Downloads)&&(ext==".gguf"||ext==".safetensors"||ext==".ggml"))return "Скачанная модель — проверить";
-  if((Under(path,Path.Combine(local,"Temp"))||(Under(path,Path.GetTempPath())&&Under(path,Environment.GetFolderPath(Environment.SpecialFolder.UserProfile))))&&new[]{".tmp",".temp",".log",".dmp"}.Contains(ext))return "Старый временный файл";
+  if(DownloadInstaller(path))return "EXE: проверить";
+  if(Under(path,Downloads)&&(ext==".gguf"||ext==".safetensors"||ext==".ggml"))return "Модель: проверить";
+  if((Under(path,Path.Combine(local,"Temp"))||(Under(path,Path.GetTempPath())&&Under(path,Environment.GetFolderPath(Environment.SpecialFolder.UserProfile))))&&new[]{".tmp",".temp",".log",".dmp"}.Contains(ext))return "Старые временные";
   if(Under(path,Path.Combine(local,"CrashDumps"))&&ext==".dmp")return "Дамп сбоя";
   if(new[]{".sys",".dll",".exe",".msi",".efi",".cab",".lnk",".msix",".appx",".bat",".cmd",".ps1",".vbs",".scr"}.Contains(ext))return "";
   string[] browsers={Path.Combine(local,@"Google\Chrome\User Data"),Path.Combine(local,@"Microsoft\Edge\User Data"),Path.Combine(local,@"BraveSoftware\Brave-Browser\User Data")};
   foreach(string browser in browsers)if(Under(path,browser)){string rest=path.Substring(browser.Length).TrimStart('\\');string[] parts=rest.Split('\\');if(parts.Length>=4&&(parts[0]=="Default"||parts[0].StartsWith("Profile ",StringComparison.OrdinalIgnoreCase))&&((parts[1]=="Cache"&&parts[2]=="Cache_Data")||parts[1]=="GPUCache"||parts[1]=="Code Cache"))return "Кеш браузера";}
   return "";
  }
+ public static bool NeedsReview(Entry e){return Cleanup(e).IndexOf("проверить",StringComparison.OrdinalIgnoreCase)>=0;}
  public static string Cleanup(Entry e){return e.Dir?"":e.CleanupReason??Candidate(e.Path,e.Modified,FileAttributes.Normal);}
  public static string PackageKind(string path){
   string home=Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);

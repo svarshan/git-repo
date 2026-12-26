@@ -235,7 +235,7 @@ partial class MainForm:SnowForm {
   grid.ColumnHeadersDefaultCellStyle.BackColor=Theme.Back;grid.ColumnHeadersDefaultCellStyle.ForeColor=ProConfig.Winter?Color.FromArgb(174,222,249):Theme.Muted;grid.ColumnHeadersDefaultCellStyle.WrapMode=DataGridViewTriState.True;grid.ColumnHeadersHeightSizeMode=DataGridViewColumnHeadersHeightSizeMode.AutoSize;
   grid.RowTemplate.Height=Math.Max(36,Font.Height+14);
   grid.Columns.Add(new DataGridViewCheckBoxColumn{HeaderText="✓",Width=42,MinimumWidth=36,SortMode=DataGridViewColumnSortMode.NotSortable,ReadOnly=true});
-  var columns=new[]{new[]{"Имя","280"},new[]{"Размер","108"},new[]{"Можно удалить / причина","180"},new[]{"Дата изменения","158"},new[]{"Расположение","400"}};
+  var columns=new[]{new[]{"Имя","280"},new[]{"Размер","108"},new[]{"Причина / проверка","180"},new[]{"Дата изменения","158"},new[]{"Расположение","400"}};
   foreach(var pair in columns){var c=new DataGridViewTextBoxColumn{HeaderText=pair[0],Width=int.Parse(pair[1]),MinimumWidth=75,SortMode=DataGridViewColumnSortMode.Programmatic};grid.Columns.Add(c);}
   grid.CellValueNeeded+=(s,e)=>{if(e.RowIndex<0||e.RowIndex>=rows.Count)return;Entry n=rows[e.RowIndex];switch(e.ColumnIndex){case 0:e.Value=marked.Contains(n);break;case 1:e.Value=(mode.SelectedIndex==4?"#"+n.DuplicateGroup+"  ":"")+(n.Dir?"▣ ":"")+n.Name;break;case 2:e.Value=Theme.Size(n.Bytes);break;case 3:e.Value=n.Dir?"Папка с кандидатами":ProRules.Cleanup(n);break;case 4:e.Value=n.Dir?"—":n.Modified.ToLocalTime().ToString("dd.MM.yyyy HH:mm");break;case 5:e.Value=n.Parent==null?n.Path:n.Parent.Path;break;}};
   grid.CellPainting+=(sender,e)=>{
