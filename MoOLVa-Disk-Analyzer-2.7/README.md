@@ -1,0 +1,2 @@
+# MoOLVa Disk Analyzer 2.7 Night Drive — selector fix
+Fixes the ToolStripDropDown ObjectDisposedException during drive/filter selection. Reusable popup per selector, deferred selection after WinForms click dismissal, no disposing on Closed. Changing disk or folder resets old scan results and selections to prevent accidental operations on the previous source. Regression exercises repeated choices, reopening and keyboard close on drive, filters and layout selectors. Safe candidate-only scanner and full-window snow preserved. Portable, no installation required.
