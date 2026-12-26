@@ -59,10 +59,10 @@ namespace MoOLVa{
  }
  static class SoftAlert{
   public static DialogResult Show(string message,string title="MoOLVa",MessageBoxButtons kind=MessageBoxButtons.OK,MessageBoxIcon icon=MessageBoxIcon.None,MessageBoxDefaultButton def=MessageBoxDefaultButton.Button1){
-   bool question=kind==MessageBoxButtons.YesNo;Form owner=Form.ActiveForm;
-   using(var f=new SnowForm{Text=title,StartPosition=owner==null?FormStartPosition.CenterScreen:FormStartPosition.CenterParent,FormBorderStyle=FormBorderStyle.FixedDialog,MaximizeBox=false,MinimizeBox=false,ShowInTaskbar=false,BackColor=Theme.Back,ForeColor=Theme.Text,Font=new Font("Segoe UI",ProConfig.Font(10)),ClientSize=new Size(560,Math.Max(180,Math.Min(420,130+message.Length/4))),Padding=new Padding(18)}){
+   message=(message??"").Replace("\r\n","\n").Replace("\n","\r\n");bool question=kind==MessageBoxButtons.YesNo;Form owner=Form.ActiveForm;int bodyHeight;using(var font=new Font("Segoe UI",ProConfig.Font(10)))bodyHeight=TextRenderer.MeasureText(message,font,new Size(510,10000),TextFormatFlags.WordBreak|TextFormatFlags.NoPrefix).Height;
+   using(var f=new SnowForm{Text=title,StartPosition=owner==null?FormStartPosition.CenterScreen:FormStartPosition.CenterParent,FormBorderStyle=FormBorderStyle.FixedDialog,MaximizeBox=false,MinimizeBox=false,ShowInTaskbar=false,BackColor=Theme.Back,ForeColor=Theme.Text,Font=new Font("Segoe UI",ProConfig.Font(10)),ClientSize=new Size(560,Math.Max(230,Math.Min(500,150+bodyHeight))),Padding=new Padding(18)}){
     var header=new Label{Text=title,Dock=DockStyle.Top,Height=34,ForeColor=icon==MessageBoxIcon.Warning?Color.FromArgb(255,182,142):Theme.Accent,Font=new Font(f.Font.FontFamily,15,FontStyle.Bold)};
-    var body=new TextBox{ReadOnly=true,Multiline=true,ScrollBars=ScrollBars.Vertical,BorderStyle=BorderStyle.None,BackColor=Theme.Panel,ForeColor=Theme.Text,Font=f.Font,Dock=DockStyle.Fill,Text=message};
+    var body=new TextBox{ReadOnly=true,Multiline=true,ScrollBars=bodyHeight>300?ScrollBars.Vertical:ScrollBars.None,BorderStyle=BorderStyle.None,BackColor=Theme.Panel,ForeColor=Theme.Text,Font=f.Font,Dock=DockStyle.Fill,Text=message};
     var buttons=new FlowLayoutPanel{Dock=DockStyle.Bottom,Height=50,FlowDirection=FlowDirection.RightToLeft,Padding=new Padding(0,8,0,0),BackColor=Theme.Back};
     var no=Make(question?"Нет":"OK",question?DialogResult.No:DialogResult.OK,!question||def==MessageBoxDefaultButton.Button2);buttons.Controls.Add(no);f.CancelButton=no;f.AcceptButton=no;
     if(question){var yes=Make("Да",DialogResult.Yes,def!=MessageBoxDefaultButton.Button2);buttons.Controls.Add(yes);if(def!=MessageBoxDefaultButton.Button2)f.AcceptButton=yes;}
