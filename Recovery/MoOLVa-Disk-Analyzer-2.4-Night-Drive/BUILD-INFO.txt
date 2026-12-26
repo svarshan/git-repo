@@ -1,0 +1,8 @@
+Source commit: d3435fb1d16a341c54581b36121331b4697731c5
+GitHub Actions run: 51980015666
+ZIP 352839 ['MoOLVa_Disk_Analyzer_2.4.exe', 'README.md', 'Night-dialog-preview.png', 'self-test.txt', 'SHA256.txt', 'snow-test.txt', 'Snow-off-preview.png', 'Source-Recovery.zip', 'Winter-preview.png']
+EXE MoOLVa_Disk_Analyzer_2.4.exe 164864 aba6b596dea3fcb324e2aa6f8f2b74e755048728d2d2f7c249c056c5bd07ca97
+self-test.txt PASS: scan metadata, category, snapshot comparison, WinForms constructor. No real file deletion tested.
+SHA256.txt ABA6B596DEA3FCB324E2AA6F8F2B74E755048728D2D2F7C249C056C5BD07CA97  MoOLVa_Disk_Analyzer_2.4.exe
+
+snow-test.txt Snow layer active: True; snow stopped and hidden: True; restarted: True; modal snow: True
