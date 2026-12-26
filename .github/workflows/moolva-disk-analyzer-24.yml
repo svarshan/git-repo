@@ -38,7 +38,7 @@ jobs:
           Copy-Item MoOLVa-Disk-Analyzer-2.4/self-test.txt dist/
           if (Test-Path MoOLVa-Disk-Analyzer-2.4/Winter-preview.png) { Copy-Item MoOLVa-Disk-Analyzer-2.4/Winter-preview.png dist/ }
           if (Test-Path MoOLVa-Disk-Analyzer-2.4/preview-warning.txt) { Copy-Item MoOLVa-Disk-Analyzer-2.4/preview-warning.txt dist/ }
-          foreach ($n in @('snow-test.txt','Snow-off-preview.png')) { if (Test-Path "MoOLVa-Disk-Analyzer-2.4/$n") { Copy-Item "MoOLVa-Disk-Analyzer-2.4/$n" dist/ } }
+          foreach ($n in @('snow-test.txt','Snow-off-preview.png','Night-dialog-preview.png')) { if (Test-Path "MoOLVa-Disk-Analyzer-2.4/$n") { Copy-Item "MoOLVa-Disk-Analyzer-2.4/$n" dist/ } }
           Copy-Item MoOLVa-Disk-Analyzer-2.4/README.md dist/
           $hash = (Get-FileHash dist/MoOLVa_Disk_Analyzer_2.4.exe -Algorithm SHA256).Hash
           "$hash  MoOLVa_Disk_Analyzer_2.4.exe" | Set-Content dist/SHA256.txt

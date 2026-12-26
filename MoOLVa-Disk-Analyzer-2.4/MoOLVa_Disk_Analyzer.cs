@@ -266,6 +266,7 @@ partial class MainForm:SnowForm {
   FormClosing+=(s,e)=>{CancelFilter();if(busy){e.Cancel=true;closeWhenDone=true;if(cts!=null)cts.Cancel();status.Text="Остановка операции перед закрытием…";}};
   ResumeLayout(true);
  }
+ public void ToggleSnowForTest(){snowButton.PerformClick();}
  readonly List<FlowLayoutPanel> bars=new List<FlowLayoutPanel>();
  bool reflowing;bool closeWhenDone;FlowLayoutPanel headerBar,legendBar;WinterHeader winterHeader;Button snowButton;
  FlowLayoutPanel Bar(){
