@@ -1,0 +1,3 @@
+Source commit: 249fc031183545581437b9bd10baafe51769748a
+Windows Actions run: https://github.com/svarshan/git-repo/actions/runs/51977463124
+Smoke test: PASS. Preview is a screenshot with synthetic data. No actual file deletion tested.
