@@ -1,0 +1,3 @@
+Source commit: 62a4905d1996881c755ea07c7e2353b6bdb8f2cd
+GitHub Actions run: 51978551976
+PASS: scan metadata, category, snapshot comparison, WinForms constructor. Preview rendered on Windows with synthetic dataset. No real file deletion tested.
