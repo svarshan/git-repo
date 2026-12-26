@@ -58,7 +58,7 @@ namespace MoOLVa{
   public NightDialog(){ShowInTaskbar=false;FormBorderStyle=FormBorderStyle.None;}
   protected override void OnLoad(EventArgs e){
    if(!installed){installed=true;FormBorderStyle=FormBorderStyle.None;var top=new Panel{Dock=DockStyle.Top,Height=38,BackColor=Theme.Back,Padding=new Padding(8,3,4,3)};
-    var caption=new Label{Dock=DockStyle.Fill,Text=Text,TextAlign=ContentAlignment.MiddleLeft,ForeColor=Theme.Accent,Font=new Font("Segoe UI",10,FontStyle.Bold)};
+    var caption=new Label{Dock=DockStyle.Fill,Text=Name=="MoOLVaAlert"?"MoOLVa  /  Night Drive":Text,TextAlign=ContentAlignment.MiddleLeft,ForeColor=Theme.Accent,Font=new Font("Segoe UI",10,FontStyle.Bold)};
     var close=new WinterButton{Dock=DockStyle.Right,Width=36,Text="×",Font=new Font("Segoe UI",13,FontStyle.Regular),BackColor=Theme.Panel,ForeColor=Theme.Text,FlatStyle=FlatStyle.Flat,TabStop=false};close.Click+=(s,a)=>Close();
     MouseEventHandler drag=(s,a)=>{if(a.Button==MouseButtons.Left){ReleaseCapture();SendMessage(Handle,0xA1,new IntPtr(2),IntPtr.Zero);}};
     top.MouseDown+=drag;caption.MouseDown+=drag;top.Controls.Add(caption);top.Controls.Add(close);Controls.Add(top);top.SendToBack();

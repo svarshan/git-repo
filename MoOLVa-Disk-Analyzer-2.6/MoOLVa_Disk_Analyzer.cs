@@ -213,7 +213,7 @@ partial class MainForm:NightWindow {
   var navigation=Bar();up=ButtonText("↑ Выше",78,false);rootBtn=ButtonText("Корень",76,false);
   navigation.Controls.Add(up);navigation.Controls.Add(rootBtn);up.Click+=(s,e)=>{if(folder!=null&&folder.Parent!=null)Navigate(folder.Parent);};rootBtn.Click+=(s,e)=>{if(data!=null)Navigate(data.Root);};
   viewMode=Combo(185);viewMode.Items.AddRange(new object[]{"Карта + список (авто)","Карта сверху","Только карта","Только список"});viewMode.SelectedIndex=0;navigation.Controls.Add(viewMode);viewMode.SelectedIndexChanged+=(s,e)=>ChangeView();BuildProMenu(navigation);
-  headline=LabelText("Диск не исследован",12,Theme.Text,FontStyle.Bold);headline.MaximumSize=new Size(380,0);headline.TextChanged+=(s,e)=>winterHeader.SetMetrics(headline.Text,summary==null?"":summary.Text);
+  headline=LabelText("Диск не исследован",12,Theme.Text,FontStyle.Bold);headline.MaximumSize=new Size(380,0);headline.TextChanged+=(s,e)=>winterHeader.SetMetrics(headline.Text,summary==null?"":summary.Text);navigation.Controls.Add(headline);headline.Visible=false;
   summary=LabelText("",9,Theme.Muted,FontStyle.Regular);summary.MaximumSize=new Size(380,0);summary.TextChanged+=(s,e)=>winterHeader.SetMetrics(headline.Text,summary.Text);winterHeader.SetMetrics(headline.Text,summary.Text);
   nav.Controls.Add(navigation,0,0);
   crumb=ReadPath("Выберите источник");nav.Controls.Add(crumb,0,1);tips.SetToolTip(crumb,"Текущая папка: путь можно выделить и скопировать.");
@@ -285,7 +285,7 @@ partial class MainForm:NightWindow {
   if(reflowing||!IsHandleCreated)return;reflowing=true;
   try{
    int h=ClientSize.Height;int unit=Math.Max(1,Font.Height);
-   bool compact=h<unit*32;
+   bool compact=h<unit*32;if(headline!=null)headline.Visible=ClientSize.Width<800;
    if(headerBar!=null)headerBar.Visible=!compact;if(winterHeader!=null)winterHeader.Compact(compact||h<unit*35);
    if(legendBar!=null)legendBar.Visible=!compact;
    if(scanNote!=null)scanNote.Visible=!compact;
