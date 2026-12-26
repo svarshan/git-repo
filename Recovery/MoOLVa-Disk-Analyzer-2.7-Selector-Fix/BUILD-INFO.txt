@@ -1,0 +1,9 @@
+Source commit: 50b2fc06b6767532ef243a2130d00fb1f52df9de
+GitHub Actions run: 51983622450
+ZIP 808781 ['MoOLVa_Disk_Analyzer_2.7.exe', 'Night-dialog-preview.png', 'README.md', 'selector-test.txt', 'self-test.txt', 'SHA256.txt', 'Snow-off-preview.png', 'snow-test.txt', 'Source-Recovery.zip', 'Winter-preview.png']
+EXE MoOLVa_Disk_Analyzer_2.7.exe 321024 cd93489f1831e7a9f492b858c0bd9cf7a741b809f5e2d0b480a576c43b204292
+selector-test.txt PASS: 2 real fixed drive(s); repeated selection, reopen and keyboard close; drive source reset; mode, category and view selectors.
+self-test.txt PASS: candidate allowlist; personal, recent, hidden and system file exclusions; protected path and updater rules; snapshot comparison; WinForms constructor; PASS: 2 real fixed drive(s); repeated selection, reopen and keyboard close; drive source reset; mode, category and view selectors. No real file deletion tested.
+SHA256.txt CD93489F1831E7A9F492B858C0BD9CF7A741B809F5E2D0B480A576C43B204292  MoOLVa_Disk_Analyzer_2.7.exe
+
+snow-test.txt Snow layer active: True; snow stopped and hidden: True; restarted: True; modal snow: True; main behind modal: True
