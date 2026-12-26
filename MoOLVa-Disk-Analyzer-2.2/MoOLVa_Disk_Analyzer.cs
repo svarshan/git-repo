@@ -150,7 +150,7 @@ class WrappingBar:FlowLayoutPanel {
   foreach(Control c in Controls){
    if(Visible&&!c.Visible)continue;
    Size z=c.AutoSize?c.GetPreferredSize(Size.Empty):c.Size;
-   z.Width=Math.Max(z.Width,c.MinimumSize.Width);z.Height=Math.Max(z.Height,c.MinimumSize.Height);
+   z.Width=Math.Max(Math.Max(z.Width,c.MinimumSize.Width),c.Width);z.Height=Math.Max(Math.Max(z.Height,c.MinimumSize.Height),c.Height);
    int cw=z.Width+c.Margin.Horizontal,ch=z.Height+c.Margin.Vertical;
    if(x>0&&x+cw>available){height+=rowHeight;rowHeight=0;x=0;}
    x+=cw;rowHeight=Math.Max(rowHeight,ch);
@@ -194,7 +194,7 @@ partial class MainForm:Form {
   var clearSearch=ButtonText("Очистить",75,false);filters.Controls.Add(clearSearch);clearSearch.Click+=(s,e)=>search.Clear();
   dupe=ButtonText("Дубликаты",100,false);filters.Controls.Add(dupe);dupe.Click+=(s,e)=>FindDuplicates();
   stats=ButtonText("Статистика",100,false);filters.Controls.Add(stats);stats.Click+=(s,e)=>ShowStatistics();
-  export=ButtonText("CSV",60,false);filters.Controls.Add(export);export.Click+=(s,e)=>Export();BuildProMenu(filters);
+  export=ButtonText("CSV",60,false);filters.Controls.Add(export);export.Click+=(s,e)=>Export();
   var timer=new System.Windows.Forms.Timer{Interval=300};search.TextChanged+=(s,e)=>{timer.Stop();timer.Start();};timer.Tick+=(s,e)=>{timer.Stop();if(!busy)RefreshView();};
   layout.Controls.Add(filters,0,2);
 
@@ -202,7 +202,7 @@ partial class MainForm:Form {
   nav.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));nav.RowStyles.Add(new RowStyle(SizeType.AutoSize));nav.RowStyles.Add(new RowStyle(SizeType.AutoSize));
   var navigation=Bar();up=ButtonText("↑ Выше",78,false);rootBtn=ButtonText("Корень",76,false);
   navigation.Controls.Add(up);navigation.Controls.Add(rootBtn);up.Click+=(s,e)=>{if(folder!=null&&folder.Parent!=null)Navigate(folder.Parent);};rootBtn.Click+=(s,e)=>{if(data!=null)Navigate(data.Root);};
-  viewMode=Combo(160);viewMode.Items.AddRange(new object[]{"Карта рядом","Карта сверху","Только карта","Только список"});viewMode.SelectedIndex=0;navigation.Controls.Add(viewMode);viewMode.SelectedIndexChanged+=(s,e)=>ChangeView();
+  viewMode=Combo(185);viewMode.Items.AddRange(new object[]{"Карта + список (авто)","Карта сверху","Только карта","Только список"});viewMode.SelectedIndex=0;navigation.Controls.Add(viewMode);viewMode.SelectedIndexChanged+=(s,e)=>ChangeView();BuildProMenu(navigation);
   headline=LabelText("Диск не исследован",12,Theme.Text,FontStyle.Bold);headline.MaximumSize=new Size(380,0);navigation.Controls.Add(headline);
   summary=LabelText("",9,Theme.Muted,FontStyle.Regular);summary.MaximumSize=new Size(380,0);navigation.Controls.Add(summary);
   nav.Controls.Add(navigation,0,0);
@@ -215,7 +215,7 @@ partial class MainForm:Form {
   map=new DiskMap{Dock=DockStyle.Fill,Margin=Padding.Empty};mapPanel.Controls.Add(map,0,0);map.Pick+=SelectEntry;map.Open+=NavigateOrOpen;
   var legend=Bar();legendBar=legend;legend.BackColor=Theme.Back;
   foreach(var cat in new[]{"Папка","ИИ и модели","Видео","Фото","Архивы","Документы","Программы","Аудио","Диск / образ","Прочее"}){
-   var item=new Label{AutoSize=true,Text="■ "+cat,Font=new Font("Segoe UI",ProConfig.Font(9)),ForeColor=Theme.Category(cat),Margin=new Padding(3,2,7,2)};
+   var item=new Label{AutoSize=true,Text="■ "+cat,Font=new Font("Segoe UI",ProConfig.Font(9)),ForeColor=ProConfig.Winter?WinterButton.Tint(Theme.Category(cat)):Theme.Category(cat),Margin=new Padding(3,2,7,2)};
    legend.Controls.Add(item);
   }
   mapPanel.Controls.Add(legend,0,1);split.Panel1.Controls.Add(mapPanel);
@@ -271,7 +271,12 @@ partial class MainForm:Form {
    if(scanNote!=null)scanNote.Visible=!compact;
    foreach(var f in bars){
     if(f.Parent==null||f.IsDisposed)continue;int w=Math.Max(150,f.Parent.ClientSize.Width-f.Parent.Padding.Horizontal-f.Margin.Horizontal);
-    if(f.MaximumSize.Width!=w){f.MaximumSize=new Size(w,0);f.PerformLayout();}
+    if(f.MaximumSize.Width!=w)f.MaximumSize=new Size(w,0);
+    if(f.AutoSize)f.AutoSize=false;
+    f.Dock=DockStyle.Top;
+    int needed=f.GetPreferredSize(new Size(w,0)).Height+2;
+    if(f.Height!=needed)f.Height=needed;
+    f.PerformLayout();
    }
    PerformLayout();if(split!=null&&viewMode.SelectedIndex==0&&!split.Panel1Collapsed&&!split.Panel2Collapsed){var wish=ClientSize.Width<Font.Height*61?Orientation.Horizontal:Orientation.Vertical;if(split.Orientation!=wish){split.Orientation=wish;FitSplitter();}}
   }finally{reflowing=false;}
@@ -320,7 +325,7 @@ partial class MainForm:Form {
   }
  }
  Label LabelText(string t,float sz,Color c,FontStyle f){return new Label{Text=t,AutoSize=true,ForeColor=c,Font=new Font("Segoe UI",ProConfig.Font(sz),f),Margin=new Padding(0,3,0,3)};}
- Button ButtonText(string t,int w,bool primary){var b=new Button{Text=t,MinimumSize=new Size(w,32),AutoSize=true,AutoSizeMode=AutoSizeMode.GrowAndShrink,Padding=new Padding(7,3,7,3),FlatStyle=FlatStyle.Flat,BackColor=primary?Theme.Accent:Theme.Panel,ForeColor=primary?Theme.Back:Theme.Text,Font=new Font("Segoe UI",ProConfig.Font(10),FontStyle.Bold),Margin=new Padding(3,3,3,3),Cursor=Cursors.Hand};b.FlatAppearance.BorderColor=primary?Theme.Accent:Theme.Line;if(ProConfig.Winter){b.FlatAppearance.MouseOverBackColor=primary?Color.FromArgb(163,235,196):Color.FromArgb(39,81,78);b.FlatAppearance.MouseDownBackColor=Color.FromArgb(80,153,132);b.FlatAppearance.BorderSize=1;}return b;}
+ Button ButtonText(string t,int w,bool primary){var b=new WinterButton{Text=t,MinimumSize=new Size(w,32),AutoSize=true,AutoSizeMode=AutoSizeMode.GrowAndShrink,Padding=new Padding(7,3,7,3),FlatStyle=FlatStyle.Flat,BackColor=primary?Theme.Accent:Theme.Panel,ForeColor=primary?Theme.Back:Theme.Text,Font=new Font("Segoe UI",ProConfig.Font(10),FontStyle.Bold),Margin=new Padding(3,3,3,3),Cursor=Cursors.Hand};b.FlatAppearance.BorderColor=primary?Theme.Accent:Theme.Line;if(ProConfig.Winter){b.FlatAppearance.MouseOverBackColor=primary?Color.FromArgb(163,235,196):Color.FromArgb(39,81,78);b.FlatAppearance.MouseDownBackColor=Color.FromArgb(80,153,132);b.FlatAppearance.BorderSize=1;}return b;}
  ComboBox Combo(int w){return new ComboBox{Width=w,DropDownStyle=ComboBoxStyle.DropDownList,FlatStyle=FlatStyle.Flat,BackColor=Theme.Back,ForeColor=Theme.Text,Margin=new Padding(3,5,3,3)};}
  void LoadDrives(){foreach(var d in DriveInfo.GetDrives()){try{if(d.IsReady&&(d.DriveType==DriveType.Fixed||d.DriveType==DriveType.Removable))drives.Items.Add(d.Name);}catch{}}if(drives.Items.Count>0)drives.SelectedIndex=0;}
  void SetDrive(){if(drives.SelectedItem==null)return;rootPath=drives.SelectedItem.ToString();try{DriveInfo d=new DriveInfo(rootPath);storage.Text=Theme.Size(d.AvailableFreeSpace)+" свободно из "+Theme.Size(d.TotalSize);tips.SetToolTip(storage,rootPath+" • "+storage.Text);}catch{storage.Text=rootPath;}status.Text="Источник для следующего сканирования: "+rootPath;}

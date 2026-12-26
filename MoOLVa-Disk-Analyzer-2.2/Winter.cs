@@ -3,6 +3,14 @@ using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Windows.Forms;
 namespace MoOLVa{
+class WinterButton:Button{
+ public static Color Tint(Color c){return Color.FromArgb((int)(c.R*.55+245*.45),(int)(c.G*.55+250*.45),(int)(c.B*.55+245*.45));}
+ protected override void OnPaint(PaintEventArgs e){
+  if(Enabled||!ProConfig.Winter){base.OnPaint(e);return;}
+  e.Graphics.Clear(Theme.Panel);using(var p=new Pen(Theme.Line))e.Graphics.DrawRectangle(p,0,0,Math.Max(0,Width-1),Math.Max(0,Height-1));
+  TextRenderer.DrawText(e.Graphics,Text,Font,ClientRectangle,Color.FromArgb(130,168,164),TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter|TextFormatFlags.SingleLine|TextFormatFlags.EndEllipsis);
+ }
+}
 class WinterHeader:Control{
  readonly Timer tick=new Timer();readonly float[] sx=new float[64],sy=new float[64],speed=new float[64],radius=new float[64];
  int frame;bool animate=true;int baseHeight=120;
