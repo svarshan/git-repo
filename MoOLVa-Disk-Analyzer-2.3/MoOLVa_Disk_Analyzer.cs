@@ -211,7 +211,7 @@ partial class MainForm:Form {
   crumb=ReadPath("Выберите источник");nav.Controls.Add(crumb,0,1);tips.SetToolTip(crumb,"Текущая папка: путь можно выделить и скопировать.");
   layout.Controls.Add(nav,0,3);
 
-  split=new SplitContainer{Dock=DockStyle.Fill,Orientation=Orientation.Vertical,SplitterWidth=9,BorderStyle=BorderStyle.None,BackColor=Theme.Line,Margin=new Padding(0,2,0,2),Panel1MinSize=0,Panel2MinSize=0};
+  split=new SplitContainer{Dock=DockStyle.Fill,Orientation=Orientation.Vertical,SplitterWidth=6,BorderStyle=BorderStyle.None,BackColor=Theme.Line,Margin=new Padding(0,2,0,2),Panel1MinSize=0,Panel2MinSize=0};
   var mapPanel=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=1,RowCount=2,BackColor=Theme.Back,Margin=Padding.Empty};
   mapPanel.RowStyles.Add(new RowStyle(SizeType.Percent,100));mapPanel.RowStyles.Add(new RowStyle(SizeType.AutoSize));
   map=new DiskMap{Dock=DockStyle.Fill,Margin=Padding.Empty};mapPanel.Controls.Add(map,0,0);map.Pick+=SelectEntry;map.Open+=NavigateOrOpen;
@@ -277,7 +277,7 @@ partial class MainForm:Form {
   try{
    int h=ClientSize.Height;int unit=Math.Max(1,Font.Height);
    bool compact=h<unit*32;
-   if(headerBar!=null)headerBar.Visible=!compact;if(winterHeader!=null)winterHeader.Compact(compact);
+   if(headerBar!=null)headerBar.Visible=!compact;if(winterHeader!=null)winterHeader.Compact(compact||h<unit*45);
    if(legendBar!=null)legendBar.Visible=!compact;
    if(scanNote!=null)scanNote.Visible=!compact;
    foreach(var f in bars){
@@ -289,7 +289,7 @@ partial class MainForm:Form {
     if(f.Height!=needed)f.Height=needed;
     f.PerformLayout();
    }
-   PerformLayout();if(split!=null&&viewMode.SelectedIndex==0&&!split.Panel1Collapsed&&!split.Panel2Collapsed){var wish=ClientSize.Width<Font.Height*61?Orientation.Horizontal:Orientation.Vertical;if(split.Orientation!=wish){split.Orientation=wish;FitSplitter();}}
+   PerformLayout();if(split!=null&&viewMode.SelectedIndex==0&&!split.Panel1Collapsed&&!split.Panel2Collapsed){var wish=ClientSize.Width<Font.Height*53?Orientation.Horizontal:Orientation.Vertical;if(split.Orientation!=wish){split.Orientation=wish;FitSplitter();}}
   }finally{reflowing=false;}
  }
  public void CheckLayout(){
@@ -314,8 +314,8 @@ partial class MainForm:Form {
   string path=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),"MoOLVa_UI_Check_"+DateTime.Now.ToString("yyyyMMdd_HHmmss")+".txt");
   try{File.WriteAllLines(path,report,new UTF8Encoding(true));MessageBox.Show("Отчёт проверки: "+path,"Проверка интерфейса");}catch(Exception x){MessageBox.Show(x.Message);}
  }
- void FitSplitter(){if(split==null||split.Panel1Collapsed||split.Panel2Collapsed)return;int h=split.Orientation==Orientation.Vertical?split.ClientSize.Width:split.ClientSize.Height;if(h>30)split.SplitterDistance=Math.Max(1,Math.Min(h-split.SplitterWidth-1,(int)(h*(split.Orientation==Orientation.Vertical?0.46:0.52))));}
- void ChangeView(){if(split==null)return;split.Panel1Collapsed=false;split.Panel2Collapsed=false;if(viewMode.SelectedIndex==2)split.Panel2Collapsed=true;else if(viewMode.SelectedIndex==3)split.Panel1Collapsed=true;else{split.Orientation=viewMode.SelectedIndex==1||ClientSize.Width<Font.Height*61?Orientation.Horizontal:Orientation.Vertical;FitSplitter();}}
+ void FitSplitter(){if(split==null||split.Panel1Collapsed||split.Panel2Collapsed)return;int h=split.Orientation==Orientation.Vertical?split.ClientSize.Width:split.ClientSize.Height;if(h>30)split.SplitterDistance=Math.Max(1,Math.Min(h-split.SplitterWidth-1,(int)(h*(split.Orientation==Orientation.Vertical?0.34:0.35))));}
+ void ChangeView(){if(split==null)return;split.Panel1Collapsed=false;split.Panel2Collapsed=false;if(viewMode.SelectedIndex==2)split.Panel2Collapsed=true;else if(viewMode.SelectedIndex==3)split.Panel1Collapsed=true;else{split.Orientation=viewMode.SelectedIndex==1||ClientSize.Width<Font.Height*53?Orientation.Horizontal:Orientation.Vertical;FitSplitter();}}
  SoftField ReadPath(string t){return new SoftField{Text=t,ReadOnly=true,TabStop=false,Dock=DockStyle.Fill,BackColor=SoftPaint.Field,ForeColor=Theme.Muted,Margin=new Padding(0,2,0,2),Font=new Font("Segoe UI",ProConfig.Font(10))};}
  void CopyPath(){if(selected!=null)try{Clipboard.SetText(selected.Path);status.Text="Путь скопирован.";}catch(Exception x){MessageBox.Show(x.Message);}}
  void ShowEntry(){if(selected==null)return;var n=selected;
