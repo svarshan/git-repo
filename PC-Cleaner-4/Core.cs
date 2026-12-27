@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using Microsoft.Win32.SafeHandles;
 using System.Management;
 using System.Runtime.InteropServices;
-using System.Drawing.Drawing2D;
+
 
 using System.Threading;
 using System.Threading.Tasks;
@@ -31,7 +31,7 @@ static class Theme {
  }
 }
 class Entry {
- public string Name{get;set;} public string Path{get;set;} public string Category{get;set;} public string CleanupReason{get;set;} public string Identity; public bool Locked; public bool Mark{get;set;} public bool Enabled=>!Locked&&!Removed; public string Amount=>Theme.Size(Bytes); public string Date=>Modified.ToLocalTime().ToString("dd.MM.yyyy"); public string Display=> (DuplicateGroup>0?"№"+DuplicateGroup+"   ":"")+Name; public string Kind=>Category; public string Folder=>System.IO.Path.GetDirectoryName(Path); public int DuplicateGroup; public long Bytes,Files,Folders; public DateTime Modified; public bool Dir, Incomplete, Removed; public Entry Parent;
+ public string Name{get;set;} public string Path{get;set;} public string Category{get;set;} public string CleanupReason{get;set;} public string Identity; public bool Locked; public bool Mark{get;set;} public bool Enabled=>!Locked&&!Removed; public string Amount=>Theme.Size(Bytes); public string Date=>Modified.ToLocalTime().ToString("dd.MM.yyyy"); public string Display=> (DuplicateGroup>0?"№"+DuplicateGroup+"   ":"")+Name; public string Kind=>Category; public string Folder=>System.IO.Path.GetDirectoryName(Path); public int DuplicateGroup; public long Bytes{get;set;} public long Files,Folders; public DateTime Modified{get;set;} public bool Dir, Incomplete, Removed; public Entry Parent;
  public List<Entry> Children;
  public Entry(string path,Entry parent,bool dir) {Path=path;Parent=parent;Dir=dir;Name=System.IO.Path.GetFileName(path.TrimEnd('\\'));if(String.IsNullOrEmpty(Name))Name=path;if(dir){Category="Папка";Children=new List<Entry>();}else Category=Theme.CategoryOf(path);}
 }
