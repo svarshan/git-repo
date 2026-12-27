@@ -18,12 +18,14 @@ class Scan {
  public static string Storage(string path) {
   string p=path.ToLowerInvariant().TrimEnd('\\')+"\\";
   if(p.Contains(@"\.lmstudio\")||p.Contains(@"\lm studio\"))return "LM Studio";
-  if(p.Contains(@"\.ollama\")||p.Contains(@"\ollama\")||p.Contains(@"\models\blobs\"))return "Ollama";
+  if(p.Contains(@"\.ollama\")||p.Contains(@"\ollama\"))return "Ollama";
+  if(p.Contains(@"\msty\"))return "Msty";
   if(p.Contains(@"\huggingface\")||p.Contains(@"\models--"))return "Hugging Face";
   if(p.Contains(@"\.openclaw\")||p.Contains(@"\openclawtray\")||p.Contains(@"\openclaw\"))return "OpenClaw";
   if(p.Contains(@"\comfyui\"))return "ComfyUI";
   if(p.Contains(@"\llama.cpp\"))return "llama.cpp";
   foreach(var k in new[]{"gpt4all","anythingllm","stable-diffusion","jan.ai","jan","inklingserver"})if(p.Contains("\\"+k+"\\"))return k;
+  if(p.Contains(@"\models\blobs\"))return "Общее хранилище моделей";
   return "";
  }
  public static bool BypassAI(string p){
@@ -34,8 +36,7 @@ class Scan {
   if(!Safety.ProtectedPath(dir))return false;
   if(Storage(dir)=="")return true;
   string root=Path.GetPathRoot(dir);
-  string clean=root+String.Join("\\",dir.Substring(root.Length).Split('\\').Select(x=>BypassAI(x)?"ModelStore":x));
-  return Safety.ProtectedPath(clean);
+  return Safety.ProtectedPath(dir,true);
  }
  public Scan Run(string root,CancellationToken t,Action<string> progress,int parallel) {
   Root=Path.GetFullPath(root);Safety.CheckAncestors(Root);
@@ -60,18 +61,15 @@ class Scan {
        var f=(FileInfo)item;long size=f.Length;var time=f.LastWriteTimeUtc;string ai=Storage(p);
        bool managed=ai!="";
        string reason=managed?"":ProRules.Candidate(p,time,a,size);
-       if(managed){
-        string ext=f.Extension.ToLowerInvariant();
-        if(new[]{".gguf",".ggml",".safetensors",".pt",".ckpt",".onnx",".pth"}.Contains(ext)||
-          (p.IndexOf(@"\blobs\",StringComparison.OrdinalIgnoreCase)>=0&&size>0)||
-          (ext==".bin"&&p.IndexOf(@"\models\",StringComparison.OrdinalIgnoreCase)>=0))reason=ai+" · через приложение";
-       }
+       if(managed&&ModelPolicy.Recognized(p))reason=ai+" · только просмотр";
+       bool eligibleModel=managed&&!usb&&ModelPolicy.Eligible(p,a,size);
+       if(eligibleModel)reason=ai+(ModelPolicy.Shared(p)?" · общая модель, проверить":" · модель, проверить");
        bool readOnly=false;
        if(reason==""&&Inventory&&!managed&&!Safety.ProtectedPath(p)&&(a&(FileAttributes.Hidden|FileAttributes.ReadOnly))==0&&size>=1024*1024&&new[]{"Фото","Видео","Документы","Аудио","Архивы","Диск / образ"}.Contains(Theme.CategoryOf(p))){reason="Личные данные · только просмотр";readOnly=true;}
        if(reason==""){Interlocked.Increment(ref Excluded);continue;}
        string id=FileIdentity.Read(p);
        if(id==null){Interlocked.Increment(ref Skipped);continue;}
-       var n=new Entry(p,null,false){Identity=id,Bytes=size,Modified=time,Locked=managed||usb||readOnly,CleanupReason=usb?"USB · только чтение":reason};
+       var n=new Entry(p,null,false){Identity=id,Bytes=size,Modified=time,Locked=(managed&&!eligibleModel)||usb||readOnly,ManagedModel=eligibleModel,CleanupReason=usb?"USB · только чтение":reason};
        if(managed)n.Category="ИИ и модели";
        else if(reason=="Старые временные"||reason.StartsWith("Дамп"))n.Category="Кеш и дампы";
        else if(n.Category=="Программы")n.Category="Установщики";
