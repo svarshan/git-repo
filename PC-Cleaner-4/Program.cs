@@ -73,7 +73,10 @@ partial class Shell {
    result.Files=result.Files.Where(n=>n.Identity==null).OrderByDescending(n=>n.Bytes).ToList();root=@"D:\Пример";notice="Демонстрационные файлы  ·  проверка интерфейса";
    Select(0);await Task.Delay(425);Picture("Overview");Select(1);await Task.Delay(425);Picture("Map");
    var tile=FindTile(chart);Check(tile!=null&&tile.ContextMenu!=null,"real map tile context menu");
-   tile.ContextMenu.PlacementTarget=tile;tile.ContextMenu.IsOpen=true;await Task.Delay(250);Picture("Menu");tile.ContextMenu.IsOpen=false;
+   tile.ContextMenu.PlacementTarget=tile;tile.ContextMenu.IsOpen=true;await Task.Delay(250);var menu=tile.ContextMenu;menu.UpdateLayout();if(menu.ActualWidth>0&&menu.ActualHeight>0){
+    var bmpMenu=new RenderTargetBitmap((int)Math.Ceiling(menu.ActualWidth),(int)Math.Ceiling(menu.ActualHeight),96,96,PixelFormats.Pbgra32);
+    bmpMenu.Render(menu);var enc=new PngBitmapEncoder();enc.Frames.Add(BitmapFrame.Create(bmpMenu));using(var stream=File.Create("Menu.png"))enc.Save(stream);}
+   tile.ContextMenu.IsOpen=false;
    mapView=1;Refresh();await Task.Delay(300);Picture("Ring");mapView=2;Refresh();await Task.Delay(300);Picture("Tree");mapView=0;
    Width=1024;Height=740;zoom=150;Select(10);await Task.Delay(550);Picture("Scale");
    zoom=100;Select(2);await Task.Delay(350);Picture("List");
