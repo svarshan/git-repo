@@ -32,6 +32,8 @@ partial class Shell {
    Check(FileIdentity.Read(temp.Path)==temp.Identity,"restore identity");
    File.AppendAllText(temp.Path,"changed");blocked=false;try{Safety.ValidateFile(temp);}catch(IOException){blocked=true;}
    Check(blocked,"changed file blocked");
+   Check(new Scan().Run(p,CancellationToken.None,_=>{},1).Files.All(n=>n.Path!=temp.Path),"newly modified temp excluded");
+   File.SetLastWriteTimeUtc(temp.Path,DateTime.UtcNow.AddDays(-12));
    Check(new Bin().PreDeleteItem(0,IntPtr.Zero)!=0,"permanent fallback denied");
    using(var db=new History()){db.Save(a);db.Save(new Scan().Run(p,CancellationToken.None,_=>{},1));Check(db.Report(p).Contains("данные"),"SQLite history");}
    var alt=Drives().FirstOrDefault(d=>d.DriveType==DriveType.Fixed&&d.Name!=Path.GetPathRoot(dir));
@@ -44,7 +46,7 @@ partial class Shell {
     }finally{Directory.Delete(altDir,true);}
    }
    BeginScan(p);for(int i=0;i<200&&cancel!=null;i++)await Task.Delay(50);
-   Check(result!=null&&result.Files.Count==5,"UI scan");Select(2);Check(shown.Count==4,"managed model not selectable");
+   Check(result!=null&&result.Files.Count==5,"UI scan: "+result?.Files.Count+" "+notice);Select(2);Check(shown.Count==4,"managed model not selectable");
    shown[0].Mark=true;query="no-match";Refresh();Check(counter.Text.EndsWith("1"),"hidden marks");
    foreach(int i in new[]{3,4,5,6,7,8,9,10}){Select(i);await Task.Delay(75);}
    theme=0;zoom=100;Width=1420;Height=930;Select(0);await Task.Delay(600);
