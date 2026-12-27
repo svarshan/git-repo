@@ -16,6 +16,11 @@ partial class Shell {
   bmp.Render(this);var png=new PngBitmapEncoder();png.Frames.Add(BitmapFrame.Create(bmp));
   using(var f=File.Create(name+".png"))png.Save(f);
  }
+ System.Windows.FrameworkElement FindTile(System.Windows.DependencyObject d){
+  if(d==null)return null;
+  var f=d as System.Windows.FrameworkElement;if(f!=null&&f.Tag is Entry&&f.ContextMenu!=null)return f;
+  for(int i=0;i<VisualTreeHelper.GetChildrenCount(d);i++){var node=FindTile(VisualTreeHelper.GetChild(d,i));if(node!=null)return node;}return null;
+ }
  internal async Task Test(){
   string dir=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"MoOLVa4-"+Guid.NewGuid().ToString("N"));
   Directory.CreateDirectory(dir);ProConfig.Home=Path.Combine(dir,"profile");Quarantine.JournalRoot=Path.Combine(ProConfig.Home,"journal");
@@ -49,7 +54,14 @@ partial class Shell {
    Check(result!=null&&result.Files.Count==5,"UI scan: "+result?.Files.Count+" "+notice);make(@"Downloads\extra.gguf",170);await Task.Delay(500);Quick();for(int i=0;i<200&&cancel!=null;i++)await Task.Delay(50);
    Check(result!=null&&result.Files.Count==6&&notice.Contains("Обновлено"),"incremental scan: "+notice);
    File.Delete(Path.Combine(p,@"Downloads\extra.gguf"));await Task.Delay(500);Quick();for(int i=0;i<200&&cancel!=null;i++)await Task.Delay(50);
-   Check(result!=null&&result.Files.Count==5,"incremental removal");Select(2);Check(shown.Count==4,"managed model not selectable");
+   Check(result!=null&&result.Files.Count==5,"incremental removal");
+   var testFile=result.Files.First(n=>n.Enabled);var m=FileMenu(testFile);
+   Check(m.Items.OfType<System.Windows.Controls.MenuItem>().Any(n=>Convert.ToString(n.Header).StartsWith("Удалить")&&n.IsEnabled),"file context delete");
+   var locked=result.Files.First(n=>n.Locked);Check(FileMenu(locked).Items.OfType<System.Windows.Controls.MenuItem>().Any(n=>Convert.ToString(n.Header).StartsWith("Удалить")&&!n.IsEnabled),"protected context delete blocked");
+   make("private.jpg",2*1024*1024);var readOnly=new Scan{Inventory=true}.Run(p,CancellationToken.None,_=>{},1);
+   Check(readOnly.Files.Any(n=>n.Name=="private.jpg"&&n.Locked),"large personal photo read-only");
+   Check(new Scan().Run(p,CancellationToken.None,_=>{},1).Files.All(n=>n.Name!="private.jpg"),"personal photo hidden by default");
+   Select(2);Check(shown.Count==4,"managed model not selectable");
    shown[0].Mark=true;query="no-match";Refresh();Check(counter.Text.EndsWith("1"),"hidden marks");
    foreach(int i in new[]{3,4,5,6,7,8,9,10}){Select(i);await Task.Delay(75);}
    theme=0;zoom=100;Width=1420;Height=930;Select(0);await Task.Delay(600);
@@ -60,10 +72,13 @@ partial class Shell {
    }
    result.Files=result.Files.Where(n=>n.Identity==null).OrderByDescending(n=>n.Bytes).ToList();root=@"D:\Пример";notice="Демонстрационные файлы  ·  проверка интерфейса";
    Select(0);await Task.Delay(425);Picture("Overview");Select(1);await Task.Delay(425);Picture("Map");
+   var tile=FindTile(chart);Check(tile!=null&&tile.ContextMenu!=null,"real map tile context menu");
+   tile.ContextMenu.PlacementTarget=tile;tile.ContextMenu.IsOpen=true;await Task.Delay(250);Picture("Menu");tile.ContextMenu.IsOpen=false;
+   mapView=1;Refresh();await Task.Delay(300);Picture("Ring");mapView=2;Refresh();await Task.Delay(300);Picture("Tree");mapView=0;
    Width=1024;Height=740;zoom=150;Select(10);await Task.Delay(550);Picture("Scale");
    zoom=100;Select(2);await Task.Delay(350);Picture("List");
    Check(grid!=null&&grid.ActualWidth>300&&grid.Items.Count==9,"adaptive grid");
-   File.WriteAllText("PASS.txt","Windows x64: scan, incremental refresh, safety, UI, quarantine, SQLite and duplicate checks passed. Test files only.");
+   File.WriteAllText("PASS.txt","Windows x64: map/menu/ring/tree, protected menu, read-only inventory, scan, incremental refresh, safety, UI, quarantine, SQLite and duplicate checks passed. Test files only.");
   }finally{Directory.Delete(dir,true);}
  }
 }
