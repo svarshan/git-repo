@@ -9,7 +9,7 @@ foreach($pair in @('icon.base64,MoOLVa.ico','photo.base64,night.jpg')) {
  [IO.File]::WriteAllBytes((Join-Path $PWD $a[1]),[Convert]::FromBase64String((Get-Content "$src\$($a[0])" -Raw).Trim()))
 }
 New-Item -ItemType Directory -Force out | Out-Null
-$exe="out\MoOLVa_PC_Cleaner_5.0_Portable_x64.exe"
+$exe="out\MoOLVa_PC_Cleaner_6.0_Portable_x64.exe"
 $refs=@('System','System.Core','System.Xml','System.Management','System.Windows.Forms','System.Drawing','System.Xaml','WPF\PresentationFramework','WPF\PresentationCore','WPF\WindowsBase') | ForEach-Object {"/r:$fw\$_.dll"}
 & $vs /nologo /target:winexe /langversion:latest /platform:x64 /codepage:65001 /optimize+ /win32manifest:app.manifest /win32icon:MoOLVa.ico /resource:Design.xaml,design /resource:night.jpg,night "/out:$exe" $refs *.cs
 if($LASTEXITCODE -ne 0){throw 'Compiler failed'}
