@@ -67,7 +67,7 @@ static class Safety {
  }
 }
 static class ProConfig{
- public static string Home=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"MoOLVa","PCCleaner5");
+ public static string Home=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"MoOLVa","PCCleaner6");
  public static string History=Path.Combine(Home,"History");
 }
 static class ProRules {
