@@ -74,7 +74,7 @@ partial class Shell:Window {
   LoadConfig();Render();
   resize.Tick+=(s,e)=>{resize.Stop();if(!cleaning)Render();};
   SizeChanged+=(s,e)=>{resize.Stop();resize.Start();};
-  Closing+=(s,e)=>{if(cleaning){e.Cancel=true;cancel?.Cancel();Note("Завершаю текущую операцию…");return;}epoch++;cancel?.Cancel();running?.Gate.Set();watch?.Dispose();};
+  Closing+=(s,e)=>{if(cleaning){e.Cancel=true;cancel?.Cancel();Note("Завершаю текущую операцию…");return;}epoch++;cancel?.Cancel();running?.Gate.Set();watch?.Dispose();periodic?.Stop();};
   PreviewKeyDown+=(s,e)=>{if(e.Key==Key.F11){Full();e.Handled=true;}else if(e.Key==Key.Escape&&fullscreen)Full();
    else if(Keyboard.Modifiers==ModifierKeys.Control){if(e.Key==Key.Add||e.Key==Key.OemPlus)Scale(zoom+25);else if(e.Key==Key.Subtract||e.Key==Key.OemMinus)Scale(zoom-25);else if(e.Key==Key.D0)Scale(100);else return;e.Handled=true;}};
  }
@@ -170,7 +170,7 @@ partial class Shell:Window {
    card.Cursor=Cursors.Hand;card.ToolTip="Сканировать "+d.Name;card.MouseLeftButtonUp+=(s,e)=>BeginScan(d.Name);
    if(Path.GetPathRoot(root)==d.Name)card.BorderBrush=B("accent");cards.Children.Add(card);
   }catch{}
-  content.Children.Add(cards);
+  content.Children.Add(cards);content.Children.Add(Row(Btn("Анализ всех дисков",AnalyzeAll,true),Btn(periodic==null?"Мониторинг места":"Отключить мониторинг",()=>{SetMonitoring(periodic==null);Render();},periodic!=null)));
   var summary=new UniformGrid{Columns=3};
   long freeAll=0,totalAll=0;foreach(var d in drives)try{freeAll+=d.AvailableFreeSpace;totalAll+=d.TotalSize;}catch{}
   summary.Children.Add(Metric("Свободно",Theme.Size(freeAll),"#009A91"));
@@ -242,7 +242,7 @@ partial class Shell:Window {
   var search=new TextBox{Text=query,Width=220,ToolTip="Имя или часть пути"};
   var delay=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(270)};
   search.TextChanged+=(s,e)=>{delay.Stop();delay.Start();};delay.Tick+=(s,e)=>{delay.Stop();if(search.IsLoaded){query=search.Text;Refresh();}};
-  var line=Row(T("Поиск  ",font,"muted"),search,Btn("Сбросить",()=>{query=mapPrefix=filter="";only=false;Render();}),Btn(only?"Показать все":"Отмеченные",()=>{only=!only;Render();}),Btn("CSV",Export));
+  var line=Row(T("Поиск  ",font,"muted"),search,Btn("Сбросить",()=>{query=mapPrefix=filter="";only=false;Render();}),Btn(only?"Показать все":"Отмеченные",()=>{only=!only;Render();}),Btn("CSV",Export),Btn("HTML",()=>ExportMore(true)),Btn("JSON",()=>ExportMore(false)));
   content.Children.Add(line);
   if(tab==1){
    content.Children.Add(Row(Btn("▦ Блоки",()=>{mapView=0;Refresh();},mapView==0),Btn("◉ Круг",()=>{mapView=1;Refresh();},mapView==1),Btn("☷ Дерево",()=>{mapView=2;Refresh();},mapView==2),Btn(individual?"Файлы":"Группы",()=>{individual=!individual;Render();},individual)));
@@ -364,14 +364,14 @@ partial class Shell:Window {
     foreach(var item in items){var n=item;body.Children.Add(Panel(Stack(T(n.Original,font,"ink",true),Row(T(Theme.Size(n.Bytes)+"   ",font,"muted"),Btn("Восстановить",()=>{
      if(Confirm("Восстановить файл?\n"+n.Original)){Quarantine.Restore(n);Log("Восстановлено    "+n.Original);notice="Восстановлено. Повторите сканирование.";Render();}
     },true)))));}
-    body.Children.Add(Row(Btn("Открыть данные приложения",()=>{Directory.CreateDirectory(ProConfig.Home);Launch("explorer.exe","\""+ProConfig.Home+"\"");}),Btn("Версии на GitHub",()=>Launch("https://github.com/svarshan/git-repo/releases"))));return;
+    body.Children.Add(Row(Btn("Открыть данные приложения",()=>{Directory.CreateDirectory(ProConfig.Home);Launch("explorer.exe","\""+ProConfig.Home+"\"");}),Btn("Версии на GitHub",()=>Launch("https://github.com/svarshan/git-repo/tree/feature/pc-cleaner-5.0-ultimate"))));return;
    }
    var tr=Row();for(int i=0;i<themes.Length;i++){int j=i;tr.Children.Add(Btn(themes[i],()=>{theme=j;Rebuild();},i==theme));}
    var ar=Row();for(int i=0;i<colors.Length;i++){int j=i;var b=Btn(accent==j?"✓":"  ",()=>{accent=j;Rebuild();},true);b.Background=B(colors[i]);b.Width=49;b.ToolTip=new[]{"Бирюза","Синий","Сирень","Янтарь","Роза"}[i];ar.Children.Add(b);}
    var zr=Row();for(int i=75;i<=200;i+=25){int z=i;zr.Children.Add(Btn(z+"%",()=>Scale(z),z==zoom));}
    body.Children.Add(Panel(Stack(T("Оформление",font+4,"ink",true),tr,T("Цвет акцента",font,"muted"),ar,T("Масштаб интерфейса   ·   Ctrl + / − / 0",font,"muted"),zr,Row(Btn("А−",()=>{font=Math.Max(12,font-1);Rebuild();}),T("  Текст "+font+"    "),Btn("А+",()=>{font=Math.Min(21,font+1);Rebuild();}),Btn(anim?"Анимации включены":"Анимации выключены",()=>{anim=!anim;Rebuild();}),Btn("Во весь экран · F11",Full)))));
    body.Children.Add(Panel(Stack(T("Нагрузка на диск",font+4,"ink",true),Row(Btn("HDD · 1 поток",()=>{workers=1;Rebuild();},workers==1),Btn("Обычная · 2",()=>{workers=2;Rebuild();},workers==2),Btn("SSD · 4 потока",()=>{workers=4;Rebuild();},workers==4)),T("Применяется со следующего сканирования. История сохраняется на этом компьютере.",font,"muted"))));
-   body.Children.Add(Row(Btn("Вернуть прошлые настройки",()=>{if(File.Exists(config+".bak")){File.Copy(config+".bak",config,true);LoadConfig();Render();}else Note("Нет резервной копии");}),Btn("Обновления GitHub",()=>Launch("https://github.com/svarshan/git-repo/releases")),Btn("Хранилище Windows",()=>Launch("ms-settings:storagesense"))));
+   body.Children.Add(Row(Btn("Вернуть прошлые настройки",()=>{if(File.Exists(config+".bak")){File.Copy(config+".bak",config,true);LoadConfig();Render();}else Note("Нет резервной копии");}),Btn("Обновления GitHub",()=>Launch("https://github.com/svarshan/git-repo/tree/feature/pc-cleaner-5.0-ultimate")),Btn("Хранилище Windows",()=>Launch("ms-settings:storagesense"))));
    body.Children.Add(T("MoOLVa PC Cleaner    /    5.0 ULTIMATE   ·   x64",font,"muted"));
   }catch(Exception x){body.Children.Add(T("Не удалось получить данные. "+x.Message));}
  }
