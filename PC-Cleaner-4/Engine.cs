@@ -12,7 +12,7 @@ using Microsoft.Win32;
 
 namespace MoOLVa {
 class Scan {
- public List<Entry> Files=new List<Entry>();
+ public List<Entry> Files=new List<Entry>(); public bool Inventory;
  public long Count,Skipped,Excluded; public string Root;
  public ManualResetEventSlim Gate=new ManualResetEventSlim(true);
  public static string Storage(string path) {
@@ -23,6 +23,7 @@ class Scan {
   if(p.Contains(@"\.openclaw\")||p.Contains(@"\openclawtray\")||p.Contains(@"\openclaw\"))return "OpenClaw";
   if(p.Contains(@"\comfyui\"))return "ComfyUI";
   if(p.Contains(@"\llama.cpp\"))return "llama.cpp";
+  foreach(var k in new[]{"gpt4all","anythingllm","stable-diffusion","jan.ai","jan","inklingserver"})if(p.Contains("\\"+k+"\\"))return k;
   return "";
  }
  public static bool BypassAI(string p){
@@ -65,10 +66,12 @@ class Scan {
           (p.IndexOf(@"\blobs\",StringComparison.OrdinalIgnoreCase)>=0&&size>0)||
           (ext==".bin"&&p.IndexOf(@"\models\",StringComparison.OrdinalIgnoreCase)>=0))reason=ai+" · через приложение";
        }
+       bool readOnly=false;
+       if(reason==""&&Inventory&&!managed&&!Safety.ProtectedPath(p)&&(a&(FileAttributes.Hidden|FileAttributes.ReadOnly))==0&&size>=1024*1024&&new[]{"Фото","Видео","Документы","Аудио","Архивы","Диск / образ"}.Contains(Theme.CategoryOf(p))){reason="Личные данные · только просмотр";readOnly=true;}
        if(reason==""){Interlocked.Increment(ref Excluded);continue;}
        string id=FileIdentity.Read(p);
        if(id==null){Interlocked.Increment(ref Skipped);continue;}
-       var n=new Entry(p,null,false){Identity=id,Bytes=size,Modified=time,Locked=managed||usb,CleanupReason=usb?"USB · только чтение":reason};
+       var n=new Entry(p,null,false){Identity=id,Bytes=size,Modified=time,Locked=managed||usb||readOnly,CleanupReason=usb?"USB · только чтение":reason};
        if(managed)n.Category="ИИ и модели";
        else if(reason=="Старые временные"||reason.StartsWith("Дамп"))n.Category="Кеш и дампы";
        else if(n.Category=="Программы")n.Category="Установщики";
@@ -102,7 +105,7 @@ class Scan {
  }
  public static int Duplicates(List<Entry> files,CancellationToken t,Action<string> progress){
   var groups=new Dictionary<string,List<Entry>>();int i=0;
-  foreach(var n in files.Where(x=>!x.Removed&&!x.Locked&&x.Bytes>0).GroupBy(x=>x.Bytes).Where(g=>g.Count()>1).SelectMany(g=>g)){
+  foreach(var n in files.Where(x=>!x.Removed&&x.Bytes>0).GroupBy(x=>x.Bytes).Where(g=>g.Count()>1).SelectMany(g=>g)){
    t.ThrowIfCancellationRequested();progress("Сравнение SHA-256  ·  "+(++i));
    try{var hash=Hash(n,t);if(!groups.ContainsKey(hash))groups[hash]=new List<Entry>();groups[hash].Add(n);}catch(IOException){}catch(UnauthorizedAccessException){}
   }
@@ -177,3 +180,4 @@ static class Catalog {
  }
 }
 }
+
