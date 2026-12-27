@@ -207,7 +207,12 @@ static class FileIdentity {
  }catch(OperationCanceledException){throw;}catch(Exception x){b.AppendLine("Недоступно: "+x.Message+"\r\n");}}
  public static string Read(CancellationToken t){
   var b=new StringBuilder("ДИАГНОСТИКА (только чтение)\r\n\r\n");foreach(var d in DriveInfo.GetDrives()){t.ThrowIfCancellationRequested();try{if(d.IsReady)b.AppendLine(d.Name+" "+d.DriveFormat+" | "+Theme.Size(d.AvailableFreeSpace)+" свободно / "+Theme.Size(d.TotalSize));}catch{}}
-  b.AppendLine("\r\nФИЗИЧЕСКИЕ ДИСКИ — WMI");Query(b,@"root\cimv2","SELECT * FROM Win32_DiskDrive",new[]{"Model","InterfaceType","Size","Status"},t);
+  b.AppendLine("\r\nСИСТЕМА — WMI");
+   Query(b,@"root\cimv2","SELECT * FROM Win32_OperatingSystem",new[]{"Caption","Version","BuildNumber","TotalVisibleMemorySize","FreePhysicalMemory"},t);
+   Query(b,@"root\cimv2","SELECT * FROM Win32_Processor",new[]{"Name","NumberOfCores","NumberOfLogicalProcessors","LoadPercentage"},t);
+   Query(b,@"root\cimv2","SELECT * FROM Win32_VideoController",new[]{"Name","DriverVersion"},t);
+   Query(b,@"root\cimv2","SELECT * FROM Win32_Battery",new[]{"Name","EstimatedChargeRemaining","BatteryStatus"},t);
+   b.AppendLine("\r\nФИЗИЧЕСКИЕ ДИСКИ — WMI");Query(b,@"root\cimv2","SELECT * FROM Win32_DiskDrive",new[]{"Model","InterfaceType","Size","Status"},t);
   b.AppendLine("STORAGE — HealthStatus: 0 Healthy, 1 Warning, 2 Unhealthy (если провайдер возвращает значение)");
   Query(b,@"root\Microsoft\Windows\Storage","SELECT * FROM MSFT_PhysicalDisk",new[]{"DeviceId","FriendlyName","MediaType","HealthStatus","OperationalStatus","Size"},t);
   b.AppendLine("СЧЁТЧИКИ НАДЁЖНОСТИ — температура °C, Wear (если поддерживается)");Query(b,@"root\Microsoft\Windows\Storage","SELECT * FROM MSFT_StorageReliabilityCounter",new[]{"DeviceId","Temperature","TemperatureMax","Wear","PowerOnHours","ReadErrorsTotal","WriteErrorsTotal"},t);
