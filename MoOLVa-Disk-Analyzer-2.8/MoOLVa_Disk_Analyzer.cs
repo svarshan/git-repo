@@ -32,7 +32,7 @@ static class Theme {
  }
 }
 class Entry {
- public string Name,Path,Category,CleanupReason; public int DuplicateGroup; public long Bytes,Files,Folders; public DateTime Modified; public bool Dir, Incomplete, Removed; public Entry Parent;
+ public string Name,Path,Category,CleanupReason,Identity; public int DuplicateGroup; public long Bytes,Files,Folders; public DateTime Modified; public bool Dir, Incomplete, Removed; public Entry Parent;
  public List<Entry> Children;
  public Entry(string path,Entry parent,bool dir) {Path=path;Parent=parent;Dir=dir;Name=System.IO.Path.GetFileName(path.TrimEnd('\\'));if(String.IsNullOrEmpty(Name))Name=path;if(dir){Category="Папка";Children=new List<Entry>();}else Category=Theme.CategoryOf(path);}
 }
@@ -62,7 +62,7 @@ class Scanner {
      if(Safety.ProtectedPath(p)||(a&FileAttributes.System)!=0){result.Excluded++;continue;}
      Entry child=new Entry(p,d,dir);
      if(dir){Walk(child,depth+1);if(child.Files==0){if(child.Incomplete)d.Incomplete=true;continue;}d.Folders+=1+child.Folders;}
-     else {result.Visited++;FileInfo f=(FileInfo)item;child.Bytes=f.Length;child.Modified=f.LastWriteTimeUtc;child.Files=1;child.CleanupReason=ProRules.Candidate(p,child.Modified,a,child.Bytes);if(String.IsNullOrEmpty(child.CleanupReason)){result.Excluded++;continue;}result.Files.Add(child);}
+     else {result.Visited++;FileInfo f=(FileInfo)item;child.Bytes=f.Length;child.Modified=f.LastWriteTimeUtc;child.Files=1;child.CleanupReason=ProRules.Candidate(p,child.Modified,a,child.Bytes);if(String.IsNullOrEmpty(child.CleanupReason)){result.Excluded++;continue;}child.Identity=FileIdentity.Read(p);if(child.Identity==null){result.Skipped++;result.Partial=true;continue;}result.Files.Add(child);}
      d.Children.Add(child);d.Bytes+=child.Bytes;d.Files+=child.Files;if(child.Incomplete)d.Incomplete=true;
     } catch(Exception x){Error(p,x);d.Incomplete=true;}
    }
@@ -80,10 +80,10 @@ static class Safety {
  static bool Under(string path,string folder){if(String.IsNullOrEmpty(folder))return false;string f=folder.TrimEnd('\\')+"\\";return path.StartsWith(f,StringComparison.OrdinalIgnoreCase)||String.Equals(path,folder,StringComparison.OrdinalIgnoreCase);}
  static readonly string[] protectedLocations={Environment.GetFolderPath(Environment.SpecialFolder.Windows),Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86),Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData)};
  static readonly HashSet<string> protectedRoots=new HashSet<string>(new[]{"Windows","Windows.old","Program Files","Program Files (x86)","ProgramData","Recovery","System Volume Information","$Recycle.Bin","Boot","PerfLogs","Config.Msi","Documents and Settings","$WINDOWS.~BT","$WinREAgent","MSOCache","OEM","EFI","WindowsApps","WpSystem","WUDownloadCache","SteamLibrary","XboxGames","ModifiableWindowsApps"},StringComparer.OrdinalIgnoreCase);
- static readonly HashSet<string> installedSegments=new HashSet<string>(new[]{"Windows","Windows.old","Program Files","Program Files (x86)","ProgramData","WindowsApps","WpSystem","steamapps","SteamLibrary","XboxGames","ModifiableWindowsApps","Games","Игры",".git",".ollama",".lmstudio","huggingface","node_modules"},StringComparer.OrdinalIgnoreCase);
+ static readonly HashSet<string> installedSegments=new HashSet<string>(new[]{"Windows","Windows.old","Program Files","Program Files (x86)","ProgramData","WindowsApps","WpSystem","steamapps","SteamLibrary","XboxGames","ModifiableWindowsApps","Games","Игры",".git","MoOLVa_Quarantine",".ollama",".lmstudio","huggingface","node_modules"},StringComparer.OrdinalIgnoreCase);
  public static bool ProtectedPath(string path){
   string p=Path.GetFullPath(path);string root=Path.GetPathRoot(p);
-  if(protectedLocations.Any(b=>Under(p,b)))return true;
+  if(protectedLocations.Any(b=>Under(p,b)))return true; if(Under(p,ProConfig.Home))return true; string users=Path.Combine(root,"Users");if(Under(p,users)&&!String.Equals(p.TrimEnd('\\'),users,StringComparison.OrdinalIgnoreCase)&&!Under(p,Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)))return true;
   string rest=p.Substring(root.Length);int slash=rest.IndexOf('\\');string first=slash<0?rest:rest.Substring(0,slash);if(protectedRoots.Contains(first))return true;foreach(string piece in rest.Split('\\'))if(installedSegments.Contains(piece)||piece.StartsWith("models--",StringComparison.OrdinalIgnoreCase))return true;return false;
  }
  public static void ValidateFile(Entry e){
@@ -95,7 +95,7 @@ static class Safety {
   if(new DriveInfo(root).DriveType!=DriveType.Fixed)throw new IOException("Перемещение в корзину разрешено только на локальном фиксированном диске.");
   CheckAncestors(p);
   FileInfo f=new FileInfo(p);
-  if(!f.Exists||f.Length!=e.Bytes||f.LastWriteTimeUtc!=e.Modified)throw new IOException("Файл изменился или исчез. Пересканируйте папку.");
+  if(!f.Exists||f.Length!=e.Bytes||f.LastWriteTimeUtc!=e.Modified||String.IsNullOrEmpty(e.Identity)||FileIdentity.Read(p)!=e.Identity)throw new IOException("Файл изменился или исчез. Пересканируйте папку.");
   if(ProtectedPath(p)||String.IsNullOrEmpty(ProRules.Candidate(p,f.LastWriteTimeUtc,f.Attributes,f.Length)))throw new IOException("Файл не соответствует безопасным правилам очистки. Удаление запрещено.");
   if(new[]{".sys",".dll",".exe",".msi",".efi",".cab",".lnk",".msix",".appx"}.Contains(f.Extension.ToLowerInvariant())&&!ProRules.DownloadInstaller(p)&&!ProRules.PendingUpdater(p))throw new IOException("Исполняемые и системные файлы нельзя удалять из анализатора.");
  }
@@ -175,7 +175,7 @@ partial class MainForm:NightWindow {
  public MainForm(){
   SuspendLayout();
   AutoScaleDimensions=new SizeF(96F,96F);AutoScaleMode=AutoScaleMode.Dpi;
-  Text="MoOLVa Disk Analyzer 2.8 SAFE CLEAN • Winter";try{Icon=System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath);}catch{}
+  Text="MoOLVa PC Cleaner 3.0 • SAFE CLEAN RC";try{Icon=System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath);}catch{}
   Font=new Font("Segoe UI",ProConfig.Font(10));BackColor=Theme.Back;ForeColor=Theme.Text;MinimumSize=new Size(670,475);Size=new Size(1280,800);StartPosition=FormStartPosition.CenterScreen;
   WindowState=FormWindowState.Maximized;KeyPreview=true;
   tips=new ToolTip{AutoPopDelay=12000,InitialDelay=300,ReshowDelay=100,ShowAlways=true};
@@ -258,7 +258,7 @@ partial class MainForm:NightWindow {
   var bottom=new TableLayoutPanel{Dock=DockStyle.Fill,AutoSize=true,AutoSizeMode=AutoSizeMode.GrowAndShrink,ColumnCount=1,RowCount=2,Margin=new Padding(0,3,0,0)};
   bottom.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));bottom.RowStyles.Add(new RowStyle(SizeType.AutoSize));bottom.RowStyles.Add(new RowStyle(SizeType.AutoSize));
   detail=ReadPath("Выберите кандидата на очистку.");bottom.Controls.Add(detail,0,0);
-  var actions=Bar();open=ButtonText("Проводник",105,false);trash=ButtonText("В корзину",103,false);trash.ForeColor=Color.FromArgb(255,160,151);copy=ButtonText("Копировать путь",135,false);props=ButtonText("Свойства",98,false);
+  var actions=Bar();open=ButtonText("Проводник",105,false);trash=ButtonText("В карантин",116,false);trash.ForeColor=Color.FromArgb(255,160,151);copy=ButtonText("Копировать путь",135,false);props=ButtonText("Свойства",98,false);
   actions.Controls.Add(open);actions.Controls.Add(copy);actions.Controls.Add(props);actions.Controls.Add(trash);BuildSelection(actions);
   bottom.Controls.Add(actions,0,1);open.Click+=(s,e)=>OpenExplorer(selected);trash.Click+=(s,e)=>Recycle();copy.Click+=(s,e)=>CopyPath();props.Click+=(s,e)=>ShowEntry();layout.Controls.Add(bottom,0,5);
 
@@ -303,7 +303,7 @@ partial class MainForm:NightWindow {
   }finally{reflowing=false;}
  }
  public void CheckLayout(){
-  var report=new List<string>();report.Add("MoOLVa Disk Analyzer 2.8 • проверка интерфейса");report.Add("Дата: "+DateTime.Now.ToString("G"));report.Add("Шрифт: "+Font.Name+" "+Font.Size+" pt");
+  var report=new List<string>();report.Add("MoOLVa PC Cleaner 3.0 • проверка интерфейса");report.Add("Дата: "+DateTime.Now.ToString("G"));report.Add("Шрифт: "+Font.Name+" "+Font.Size+" pt");
   var wa=Screen.FromControl(this).WorkingArea;report.Add("Рабочая область: "+wa.Width+" x "+wa.Height);
   WindowState=FormWindowState.Normal;
   foreach(var target in new[]{new Size(1024,650),new Size(1280,720),new Size(1600,900),new Size(1920,1080)}){
@@ -348,13 +348,14 @@ partial class MainForm:NightWindow {
  Label LabelText(string t,float sz,Color c,FontStyle f){return new Label{Text=t,AutoSize=true,ForeColor=c,Font=new Font("Segoe UI",ProConfig.Font(sz),f),Margin=new Padding(0,3,0,3)};}
  Button ButtonText(string t,int w,bool primary){var b=new WinterButton{Text=t,MinimumSize=new Size(w,32),AutoSize=true,AutoSizeMode=AutoSizeMode.GrowAndShrink,Padding=new Padding(7,3,7,3),FlatStyle=FlatStyle.Flat,BackColor=primary?Theme.Accent:Theme.Panel,ForeColor=primary?Theme.Back:Theme.Text,Font=new Font("Segoe UI",ProConfig.Font(10),FontStyle.Bold),Margin=new Padding(3,3,3,3),Cursor=Cursors.Hand};b.FlatAppearance.BorderColor=primary?Theme.Accent:Theme.Line;if(ProConfig.Winter){b.FlatAppearance.MouseOverBackColor=primary?Color.FromArgb(163,235,196):Color.FromArgb(39,81,78);b.FlatAppearance.MouseDownBackColor=Color.FromArgb(80,153,132);b.FlatAppearance.BorderSize=1;}return b;}
  SoftCombo Combo(int w){return new SoftCombo{Width=w,Font=Font,BackColor=SoftPaint.Field,ForeColor=Theme.Text,Margin=new Padding(3,4,3,3)};}
- void LoadDrives(){foreach(var d in DriveInfo.GetDrives()){try{if(d.IsReady&&d.DriveType==DriveType.Fixed)drives.Items.Add(d.Name);}catch{}}if(drives.Items.Count>0)drives.SelectedIndex=0;}
+ bool scanning;string queuedSource;
+ void LoadDrives(){foreach(var d in DriveInfo.GetDrives()){try{if(d.IsReady&&(d.DriveType==DriveType.Fixed||d.DriveType==DriveType.Removable))drives.Items.Add(d.Name);}catch{}}if(drives.Items.Count>0)drives.SelectedIndex=0;}
  void ResetSource(string path){
   if(String.Equals(rootPath,path,StringComparison.OrdinalIgnoreCase))return;
   rootPath=path;CancelFilter();changing=true;data=null;folder=null;selected=null;marked.Clear();duplicates.Clear();dupReady=false;rows.Clear();grid.RowCount=0;grid.ClearSelection();grid.Enabled=true;changing=false;map.Set(null);
   headline.Text="Диск не исследован";summary.Text="Кандидаты на очистку";crumb.Text=path;detail.Text="Нажмите «Сканировать», чтобы проверить новый источник.";scanNote.Text="Только кандидаты на очистку. Проверьте перед удалением.";UpdateActions();
  }
- void SetDrive(){if(drives.SelectedItem==null||busy)return;string path=drives.SelectedItem.ToString();ResetSource(path);try{DriveInfo d=new DriveInfo(rootPath);storage.Text=Theme.Size(d.AvailableFreeSpace)+" свободно из "+Theme.Size(d.TotalSize);tips.SetToolTip(storage,rootPath+" • "+storage.Text);}catch{storage.Text=rootPath;}status.Text="Источник для следующего сканирования: "+rootPath;}
+ void SetDrive(){if(drives.SelectedItem==null)return;string path=drives.SelectedItem.ToString();if(busy){if(scanning){queuedSource=path;cts.Cancel();status.Text="Остановка старого сканирования…";}return;}ResetSource(path);try{DriveInfo d=new DriveInfo(rootPath);storage.Text=Theme.Size(d.TotalSize-d.TotalFreeSpace)+" занято • "+Theme.Size(d.AvailableFreeSpace)+" свободно / "+Theme.Size(d.TotalSize);tips.SetToolTip(storage,rootPath+" • "+storage.Text);}catch{storage.Text=rootPath;}status.Text="Источник для следующего сканирования: "+rootPath;}
  void ChooseFolder(){using(var dlg=new FolderBrowserDialog{Description="Выберите папку для анализа",ShowNewFolderButton=false}){if(dlg.ShowDialog()==DialogResult.OK){ResetSource(dlg.SelectedPath);drives.SelectedIndex=-1;storage.Text=Path.GetFileName(rootPath.TrimEnd('\\'));if(String.IsNullOrEmpty(storage.Text))storage.Text=rootPath;if(storage.Text.Length>35)storage.Text=storage.Text.Substring(0,32)+"…";tips.SetToolTip(storage,rootPath);status.Text="Источник для следующего сканирования: "+rootPath;}}}
  internal string ExerciseDropdowns(){
   int count=drives.Items.Count;if(count==0)throw new InvalidOperationException("No fixed drives.");
@@ -382,14 +383,14 @@ partial class MainForm:NightWindow {
  }
  async void StartScan(){
   if(busy||String.IsNullOrEmpty(rootPath))return;string path=rootPath;
-  try{Safety.CheckAncestors(path);if(Safety.ProtectedPath(path)||new DriveInfo(Path.GetPathRoot(path)).DriveType!=DriveType.Fixed)throw new IOException("Выберите обычную папку на локальном диске. Системные папки исключены.");}catch(Exception x){SoftAlert.Show(x.Message);return;}
-  CancelFilter();marked.Clear();busy=true;changing=true;data=null;duplicates.Clear();dupReady=false;folder=null;selected=null;rows.Clear();grid.RowCount=0;grid.Enabled=true;changing=false;map.Set(null);headline.Text="Сканирование…";summary.Text=path;crumb.Text=path;cts=new CancellationTokenSource();progress.Visible=true;progress.MarqueeAnimationSpeed=25;UpdateActions();
-  var p=new Progress<string>(v=>{if(busy)status.Text=v;});
-  try{data=await Task.Run(()=>new Scanner(cts.Token,v=>((IProgress<string>)p).Report(v)).Run(path));folder=data.Root;mode.SelectedIndex=8;search.Clear();category.SelectedIndex=0;RefreshView();status.Text=String.Format("{0} • {1:N0} кандидатов • проверено {2:N0} • исключено {3:N0} • ошибок {4:N0} • ссылок {5:N0}",data.Partial?"Частичный результат":data.Root.Files==0?"Нет распознанных кандидатов":"Сканирование завершено",data.Root.Files,data.Visited,data.Excluded,data.Errors,data.Skipped);scanNote.Text=data.Partial?"Частичный результат: отмена, лимит 1,5 млн объектов, ссылки или ошибки доступа.":"Системные и личные файлы исключены. Кандидаты требуют проверки; объём логический.";}
+  try{Safety.CheckAncestors(path);if(Safety.ProtectedPath(path)||!new[]{DriveType.Fixed,DriveType.Removable}.Contains(new DriveInfo(Path.GetPathRoot(path)).DriveType))throw new IOException("Выберите обычную папку на локальном диске. Системные папки исключены.");}catch(Exception x){SoftAlert.Show(x.Message);return;}
+  CancelFilter();marked.Clear();busy=true;scanning=true;queuedSource=null;changing=true;data=null;duplicates.Clear();dupReady=false;folder=null;selected=null;rows.Clear();grid.RowCount=0;grid.Enabled=true;changing=false;map.Set(null);headline.Text="Сканирование…";summary.Text=path;crumb.Text=path;cts=new CancellationTokenSource();progress.Visible=true;progress.MarqueeAnimationSpeed=25;UpdateActions();
+  var token=cts.Token;var p=new Progress<string>(v=>{if(scanning&&!token.IsCancellationRequested&&queuedSource==null)status.Text=v;});
+  try{var found=await Task.Run(()=>new Scanner(token,v=>((IProgress<string>)p).Report(v)).Run(path));if(queuedSource!=null||closeWhenDone)return;data=found;folder=data.Root;mode.SelectedIndex=8;search.Clear();category.SelectedIndex=0;RefreshView();status.Text=String.Format("{0} • {1:N0} кандидатов • проверено {2:N0} • исключено {3:N0} • ошибок {4:N0} • ссылок {5:N0}",data.Partial?"Частичный результат":data.Root.Files==0?"Нет распознанных кандидатов":"Сканирование завершено",data.Root.Files,data.Visited,data.Excluded,data.Errors,data.Skipped);scanNote.Text=data.Partial?"Частичный результат: отмена, лимит 1,5 млн объектов, ссылки или ошибки доступа.":"Системные и личные файлы исключены. Кандидаты требуют проверки; объём логический.";}
   catch(Exception x){status.Text="Ошибка: "+x.Message;SoftAlert.Show(x.Message,"Сканирование");}
-  finally{busy=false;progress.Visible=false;cts.Dispose();cts=null;UpdateActions();if(closeWhenDone)BeginInvoke(new Action(Close));}
+  finally{busy=false;scanning=false;progress.Visible=false;cts.Dispose();cts=null;string next=queuedSource;queuedSource=null;UpdateActions();if(closeWhenDone)BeginInvoke(new Action(Close));else if(next!=null){ResetSource(next);SetDrive();StartScan();}}
  }
- void UpdateActions(){if(toolsButton!=null)toolsButton.Enabled=!busy&&!filterBusy;scan.Enabled=!busy&&!String.IsNullOrEmpty(rootPath);cancel.Enabled=busy;drives.Enabled=!busy;choose.Enabled=!busy;mode.Enabled=!busy;category.Enabled=!busy;search.Enabled=!busy;export.Enabled=!busy&&!filterBusy&&data!=null;dupe.Enabled=!busy&&!filterBusy&&data!=null;stats.Enabled=!busy&&data!=null;copy.Enabled=!busy&&selected!=null;props.Enabled=!busy&&selected!=null;up.Enabled=!busy&&folder!=null&&folder.Parent!=null;rootBtn.Enabled=!busy&&data!=null;open.Enabled=!busy&&!filterBusy&&selected!=null;trash.Enabled=!busy&&!filterBusy&&selected!=null&&!selected.Dir&&!selected.Removed;UpdateMarks();}
+ void UpdateActions(){if(toolsButton!=null)toolsButton.Enabled=!busy&&!filterBusy;scan.Enabled=!busy&&!String.IsNullOrEmpty(rootPath);cancel.Enabled=busy;drives.Enabled=!busy||scanning;choose.Enabled=!busy;mode.Enabled=!busy;category.Enabled=!busy;search.Enabled=!busy;export.Enabled=!busy&&!filterBusy&&data!=null;dupe.Enabled=!busy&&!filterBusy&&data!=null;stats.Enabled=!busy&&data!=null;copy.Enabled=!busy&&selected!=null;props.Enabled=!busy&&selected!=null;up.Enabled=!busy&&folder!=null&&folder.Parent!=null;rootBtn.Enabled=!busy&&data!=null;open.Enabled=!busy&&!filterBusy&&selected!=null;trash.Enabled=!busy&&!filterBusy&&selected!=null&&!selected.Dir&&!selected.Removed;UpdateMarks();}
  async void FindDuplicates(){
   if(data==null||busy)return;
   if(SoftAlert.Show("Проверить файлы от 1 МиБ с одинаковым размером по полному SHA-256? Это может занять время. Ничего не удаляется автоматически.","Дубликаты",MessageBoxButtons.YesNo,MessageBoxIcon.Question)!=DialogResult.Yes)return;
@@ -448,14 +449,14 @@ partial class MainForm:NightWindow {
  void OpenExplorer(Entry n){if(n==null)return;try{string p=n.Path;if(n.Dir&&Directory.Exists(p))Process.Start("explorer.exe","\""+p+"\"");else if(File.Exists(p))Process.Start("explorer.exe","/select,\""+p+"\"");else SoftAlert.Show("Объект больше не существует.");}catch(Exception x){SoftAlert.Show(x.Message);}}
  void Recycle(){Entry n=selected;if(n==null||busy||filterBusy)return;
   try{Safety.ValidateFile(n);string warning=n.Category=="ИИ и модели"?"\nУдаление веса может нарушить работу модели.":ProRules.NeedsReview(n)?"\nЭто ручная проверка: убедитесь, что файл больше не нужен.":" ";
-   if(SoftAlert.Show("Переместить файл в корзину?\n\n"+n.Path+"\n"+Theme.Size(n.Bytes)+warning+"\n\nЕсли Windows предлагает удалить без корзины, отмените операцию.","Подтверждение",MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;
-   Safety.ValidateFile(n);Microsoft.VisualBasic.FileIO.FileSystem.DeleteFile(n.Path,UIOption.AllDialogs,RecycleOption.SendToRecycleBin,UICancelOption.ThrowException);
+   if(SoftAlert.Show("Переместить файл в обратимый карантин?\n\n"+n.Path+"\n"+Theme.Size(n.Bytes)+warning+"\n\nМесто не освободится: файл останется на том же диске. Восстановление — Инструменты → Карантин.","Подтверждение",MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;
+   Safety.ValidateFile(n);Quarantine.Move(n);
    if(File.Exists(n.Path))throw new IOException("Файл остался на месте.");
-   MarkRemoved(n);marked.Remove(n);map.Set(folder);duplicates.Clear();dupReady=false;if(mode.SelectedIndex==4)mode.SelectedIndex=0;RefreshView();status.Text="Файл перемещён в корзину.";
+   MarkRemoved(n);marked.Remove(n);map.Set(folder);duplicates.Clear();dupReady=false;if(mode.SelectedIndex==4)mode.SelectedIndex=0;RefreshView();status.Text="Файл помещён в карантин.";
   }catch(OperationCanceledException){status.Text="Удаление отменено.";}catch(Exception x){SoftAlert.Show(x.Message,"Очистка");}
  }
  string Csv(string s){if(s==null)s="";if(s.Length>0&&"=+-@\t\r".IndexOf(s[0])>=0)s="'"+s;return "\""+s.Replace("\"","\"\"")+"\"";}
- void Export(){if(data==null)return;using(var d=new SaveFileDialog{Filter="CSV (*.csv)|*.csv",FileName="MoOLVa_Disk_Report.csv"}){if(d.ShowDialog()!=DialogResult.OK)return;try{using(var w=new StreamWriter(d.FileName,false,new UTF8Encoding(true))){w.WriteLine("Имя;Размер байт;Тип;Путь;Дата изменения UTC;Группа дубликатов");foreach(var n in rows){w.WriteLine(Csv(n.Name)+";"+n.Bytes+";"+Csv(n.Category)+";"+Csv(n.Path)+";"+Csv(n.Dir?"":n.Modified.ToString("o"))+";"+(mode.SelectedIndex==4?n.DuplicateGroup.ToString():""));}w.WriteLine();w.WriteLine("Источник;"+Csv(data.Root.Path));w.WriteLine("Частичные данные;"+data.Partial);w.WriteLine("Ошибок доступа;"+data.Errors);}status.Text="Экспортировано строк: "+rows.Count;}catch(Exception x){SoftAlert.Show(x.Message);}}}
+ void Export(){if(data==null)return;if(SoftAlert.Show("CSV содержит имена и пути файлов. Сохранить только локально? Не публикуйте его без проверки.","Экспорт",MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;using(var d=new SaveFileDialog{Filter="CSV (*.csv)|*.csv",FileName="MoOLVa_Disk_Report.csv"}){if(d.ShowDialog()!=DialogResult.OK)return;try{using(var w=new StreamWriter(d.FileName,false,new UTF8Encoding(true))){w.WriteLine("Имя;Размер байт;Тип;Путь;Дата изменения UTC;Группа дубликатов");foreach(var n in rows){w.WriteLine(Csv(n.Name)+";"+n.Bytes+";"+Csv(n.Category)+";"+Csv(n.Path)+";"+Csv(n.Dir?"":n.Modified.ToString("o"))+";"+(mode.SelectedIndex==4?n.DuplicateGroup.ToString():""));}w.WriteLine();w.WriteLine("Источник;"+Csv(data.Root.Path));w.WriteLine("Частичные данные;"+data.Partial);w.WriteLine("Ошибок доступа;"+data.Errors);}status.Text="Экспортировано строк: "+rows.Count;}catch(Exception x){SoftAlert.Show(x.Message);}}}
 }
 static class Program{[STAThread]static int Main(string[] args){Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);ProConfig.Load();Theme.Apply();if(args.Contains("--self-test")){Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException);return SelfTest.Run(args);}var f=new MainForm();if(args.Contains("--check-ui"))f.Shown+=(s,e)=>f.BeginInvoke(new Action(f.CheckLayout));Application.Run(f);return 0;}}
 }
