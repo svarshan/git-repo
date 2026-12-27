@@ -38,17 +38,26 @@ partial class Shell {
  }
  ContextMenu FileMenu(Entry n){
   var m=Menu();if(n==null)return m;
-  Item(m,n.Name,()=>{},false);
+  Item(m,n.Name.Length>58?n.Name.Substring(0,55)+"…":n.Name,()=>{},false);
   m.Items.Add(new Separator());
   Item(m,"Открыть файл",()=>{CheckOpen(n);if(Confirm("Открыть файл в связанном приложении Windows?\n"+n.Path))Launch(n.Path);});
   Item(m,"Открыть расположение",()=>{CheckOpen(n);Launch("explorer.exe","/select,\""+n.Path+"\"");});
   Item(m,"Копировать путь",()=>Clipboard.SetText(n.Path));
   Item(m,"Копировать имя",()=>Clipboard.SetText(n.Name));
   Item(m,"Свойства / сведения",()=>FileProperties(n));
+  if(n.Category=="ИИ и модели")Item(m,"Проверить занятость файла",()=>CheckUsage(n),n.Enabled&&cancel==null&&!cleaning);
   m.Items.Add(new Separator());
   Item(m,n.Mark?"Снять отметку":"Отметить для очистки",()=>{if(cancel!=null||cleaning||!n.Enabled||!alive.Contains(n))return;n.Mark=!n.Mark;if(grid!=null)Refresh();else Render();},n.Enabled&&cancel==null&&!cleaning);
   Item(m,"Удалить / переместить…",()=>PreviewFiles(new List<Entry>{n}),n.Enabled&&cancel==null&&!cleaning);
   return m;
+ }
+ async void CheckUsage(Entry n){
+  try{
+   Note("Проверяю "+n.Name+"…");
+   await System.Threading.Tasks.Task.Run(()=>{Safety.ValidateFile(n,true);Quarantine.CheckActive(n);ModelPolicy.CheckExclusive(n);});
+   Note("Файл доступен для перемещения: "+n.Name);
+   MessageBox.Show(this,"Файл прошёл текущую проверку доступа. Перемещение доступно. Если это общий вес, его могут использовать другие модели. Перед очисткой проверьте назначение.","MoOLVa",MessageBoxButton.OK,MessageBoxImage.Information);
+  }catch(Exception x){Error(x);}
  }
  ContextMenu GroupMenu(string key){
   var m=Menu();Item(m,"Открыть группу",()=>{tab=1;mapPrefix=key;individual=true;Render();});
