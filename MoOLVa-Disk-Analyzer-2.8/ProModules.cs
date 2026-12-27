@@ -13,13 +13,13 @@ using Microsoft.VisualBasic.FileIO;
 
 namespace MoOLVa {
 static class ProConfig {
- public static string Home=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"MoOLVa","DiskAnalyzer");
+ public static string Home=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"MoOLVa","PCCleaner3");
  public static string History=Path.Combine(Home,"History");
- public static bool Light=false,Winter=true,Snow=true;public static int FontSize=10;
- public static void Load(){try{string[] a=File.ReadAllLines(Path.Combine(Home,"settings-winter.txt"));Winter=a[0]=="winter";Light=a[0]=="light";int n;if(a.Length>1&&int.TryParse(a[1],out n)&&n>=9&&n<=13)FontSize=n;if(a.Length>2)Snow=a[2]!="off";}catch{}}
+ public static bool Light=false,Winter=false,Snow=false;public static int FontSize=10;
+ public static void Load(){try{string[] a=File.ReadAllLines(Path.Combine(Home,"settings-winter.txt"));Winter=a[0]=="winter";Light=a[0]=="light";int n;if(a.Length>1&&int.TryParse(a[1],out n)&&n>=8&&n<=16)FontSize=n;if(a.Length>2)Snow=a[2]!="off";}catch{}}
  public static void Save(int theme,int size){Winter=theme==0;Light=theme==2;FontSize=size;SaveCurrent();}
  public static void SaveCurrent(){Directory.CreateDirectory(Home);File.WriteAllLines(Path.Combine(Home,"settings-winter.txt"),new[]{Winter?"winter":Light?"light":"dark",FontSize.ToString(),Snow?"on":"off"});}
- public static float Font(float size){return size+FontSize-10;}
+ public static float Font(float size){return Math.Max(7,size*FontSize/10f);}
 }
 static class ProRules {
  public static bool Under(string path,string folder){return !String.IsNullOrEmpty(folder)&&(path.Equals(folder,StringComparison.OrdinalIgnoreCase)||path.StartsWith(folder.TrimEnd('\\')+"\\",StringComparison.OrdinalIgnoreCase));}
@@ -39,11 +39,12 @@ static class ProRules {
  }
  public static string Candidate(string path,DateTime modified,FileAttributes attributes,long bytes=0){
   if((attributes&(FileAttributes.Directory|FileAttributes.System|FileAttributes.Hidden|FileAttributes.ReadOnly|FileAttributes.ReparsePoint))!=0||Safety.ProtectedPath(path))return "";
-  if(modified>=DateTime.UtcNow.AddDays(-7))return "";
+  
   string ext=Path.GetExtension(path).ToLowerInvariant(),local=Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-  if(PendingUpdater(path))return "Кеш обновления";
+  if(PendingUpdater(path))return "";
   if(!InAppData(path)&&DownloadInstaller(path))return "EXE: проверить";
   if(!InAppData(path)&&(ext==".gguf"||ext==".safetensors"||ext==".ggml"))return "Модель: проверить";
+  if(modified>=DateTime.UtcNow.AddDays(-7))return "";
   if((Under(path,Path.Combine(local,"Temp"))||(Under(path,Path.GetTempPath())&&Under(path,Environment.GetFolderPath(Environment.SpecialFolder.UserProfile))))&&new[]{".tmp",".temp",".log",".dmp"}.Contains(ext))return "Старые временные";
   if(Under(path,Path.Combine(local,"CrashDumps"))&&ext==".dmp")return "Дамп сбоя";
   // Other volumes: only explicit candidate patterns; unknown temp locations,
@@ -55,7 +56,7 @@ static class ProRules {
   }
   if(new[]{".sys",".dll",".exe",".msi",".efi",".cab",".lnk",".msix",".appx",".bat",".cmd",".ps1",".vbs",".scr"}.Contains(ext))return "";
   string[] browsers={Path.Combine(local,@"Google\Chrome\User Data"),Path.Combine(local,@"Microsoft\Edge\User Data"),Path.Combine(local,@"BraveSoftware\Brave-Browser\User Data")};
-  foreach(string browser in browsers)if(Under(path,browser)){string rest=path.Substring(browser.Length).TrimStart('\\');string[] parts=rest.Split('\\');if(parts.Length>=4&&(parts[0]=="Default"||parts[0].StartsWith("Profile ",StringComparison.OrdinalIgnoreCase))&&((parts[1]=="Cache"&&parts[2]=="Cache_Data")||parts[1]=="GPUCache"||parts[1]=="Code Cache"))return "Кеш браузера";}
+  foreach(string browser in browsers)if(Under(path,browser)){string rest=path.Substring(browser.Length).TrimStart('\\');string[] parts=rest.Split('\\');if(parts.Length>=4&&(parts[0]=="Default"||parts[0].StartsWith("Profile ",StringComparison.OrdinalIgnoreCase))&&((parts[1]=="Cache"&&parts[2]=="Cache_Data")||parts[1]=="GPUCache"||parts[1]=="Code Cache"))return "";}
   return "";
  }
  public static bool NeedsReview(Entry e){return Cleanup(e).IndexOf("проверить",StringComparison.OrdinalIgnoreCase)>=0;}
@@ -114,7 +115,7 @@ partial class MainForm {
   aiMenu=new ToolStripMenuItem("Скачанные модели ИИ");aiMenu.Click+=(s,e)=>{mode.SelectedIndex=2;category.SelectedIndex=0;search.Clear();RefreshView();};menu.Items.Add(aiMenu);
   cleanupMenu=new ToolStripMenuItem("Кандидаты на очистку");cleanupMenu.Click+=(s,e)=>{mode.SelectedIndex=8;category.SelectedIndex=0;search.Clear();RefreshView();};menu.Items.Add(cleanupMenu);
   dupMenu=new ToolStripMenuItem("Менеджер группы дубликатов");dupMenu.Click+=(s,e)=>ManageDuplicate();menu.Items.Add(dupMenu);
-  menu.Items.Add(new ToolStripSeparator());menu.Items.Add("Диагностика накопителей",null,(s,e)=>Diagnostics());menu.Items.Add("Настройки интерфейса",null,(s,e)=>Settings());
+  menu.Items.Add(new ToolStripSeparator());menu.Items.Add("Диагностика накопителей",null,(s,e)=>Diagnostics());menu.Items.Add("Настройки интерфейса",null,(s,e)=>Settings());menu.Items.Add("Карантин и восстановление",null,(s,e)=>ShowQuarantine());
   toolsButton.Click+=(s,e)=>{histSave.Enabled=histCompare.Enabled=aiMenu.Enabled=cleanupMenu.Enabled=data!=null&&!busy;dupMenu.Enabled=!busy&&dupReady&&selected!=null&&duplicates.Contains(selected);menu.Show(toolsButton,new Point(0,toolsButton.Height));};
  }
  Form Dialog(string title,int w,int h){return new NightDialog{Text=title,StartPosition=FormStartPosition.CenterParent,Size=new Size(w,h),MinimumSize=new Size(400,270),Font=Font,BackColor=Theme.Back,ForeColor=Theme.Text,AutoScaleMode=AutoScaleMode.Dpi};}
@@ -150,8 +151,8 @@ partial class MainForm {
   if(data==null||busy)return;var packages=AIPackages();
   using(var f=Dialog("AI Cleaner — известные хранилища",1050,610)){
    var g=ProGrid(new[]{"Хранилище","Размер","Файлов","Папка"});foreach(var n in packages)g.Rows.Add(ProRules.PackageKind(n.Path),Theme.Size(n.Bytes),n.Files,n.Path);
-   var info=new TextBox{Dock=DockStyle.Top,Multiline=true,ReadOnly=true,BorderStyle=BorderStyle.None,Height=84,BackColor=Theme.Back,ForeColor=Theme.Text,Text="Модели в текущем источнике: "+data.Files.Count(n=>!n.Removed&&n.Category=="ИИ и модели").ToString("N0")+"; "+Theme.Size(data.Files.Where(n=>!n.Removed&&n.Category=="ИИ и модели").Sum(n=>n.Bytes))+"\r\nПакеты: только стандартные хранилища текущего пользователя. Веса вне них доступны в фильтре «Модели ИИ».\r\nПакет с неполным сканированием или ссылками нельзя удалить."};
-   var bar=new FlowLayoutPanel{Dock=DockStyle.Bottom,Height=48,WrapContents=false,AutoScroll=true};var go=ButtonText("Проводник",100,false);var remove=ButtonText("Пакет в корзину",150,false);bar.Controls.Add(go);bar.Controls.Add(remove);
+   var info=new TextBox{Dock=DockStyle.Top,Multiline=true,ReadOnly=true,BorderStyle=BorderStyle.None,Height=84,BackColor=Theme.Back,ForeColor=Theme.Text,Text="Модели в текущем источнике: "+data.Files.Count(n=>!n.Removed&&n.Category=="ИИ и модели").ToString("N0")+"; "+Theme.Size(data.Files.Where(n=>!n.Removed&&n.Category=="ИИ и модели").Sum(n=>n.Bytes))+"\r\nПакеты: только стандартные хранилища текущего пользователя. Веса вне них доступны в фильтре «Модели ИИ».\r\nОбщие хранилища и активные модели не удаляются напрямую."};
+   var bar=new FlowLayoutPanel{Dock=DockStyle.Bottom,Height=48,WrapContents=false,AutoScroll=true};var go=ButtonText("Проводник",100,false);var remove=ButtonText("Удаление пакета отключено",150,false);bar.Controls.Add(go);bar.Controls.Add(remove);
    go.Click+=(s,e)=>{if(g.CurrentCell!=null&&g.CurrentCell.RowIndex<packages.Count)OpenExplorer(packages[g.CurrentCell.RowIndex]);};
    remove.Click+=(s,e)=>{if(g.CurrentCell==null||g.CurrentCell.RowIndex>=packages.Count)return;var n=packages[g.CurrentCell.RowIndex];if(RecyclePackage(n)){f.Close();RefreshView();}};
    f.Controls.Add(g);f.Controls.Add(info);f.Controls.Add(bar);f.ShowDialog(this);
@@ -166,8 +167,8 @@ partial class MainForm {
    var b=ButtonText("Оставить выбранную, убрать остальные",300,false);b.Dock=DockStyle.Bottom;b.Click+=(s,e)=>{
     if(g.CurrentCell==null)return;var keep=group[g.CurrentCell.RowIndex];var remove=group.Where(n=>n!=keep).ToList();
     try{Safety.CheckAncestors(keep.Path);var infoKeep=new FileInfo(keep.Path);if(!infoKeep.Exists||infoKeep.Length!=keep.Bytes||infoKeep.LastWriteTimeUtc!=keep.Modified)throw new IOException("Сохраняемая копия изменилась.");foreach(var n in remove)Safety.ValidateFile(n);
-     if(SoftAlert.Show("Оставить:\n"+keep.Path+"\n\nВ корзину остальные "+remove.Count+" копий?\n"+Theme.Size(remove.Sum(n=>n.Bytes))+" (логический объём). Если Windows предлагает удалить без корзины, отмените.","Проверка",MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;
-     foreach(var n in remove){if(!File.Exists(keep.Path))throw new IOException("Сохраняемый файл исчез.");Safety.ValidateFile(n);Microsoft.VisualBasic.FileIO.FileSystem.DeleteFile(n.Path,UIOption.AllDialogs,RecycleOption.SendToRecycleBin,UICancelOption.ThrowException);if(File.Exists(n.Path))throw new IOException("Файл остался на месте.");MarkRemoved(n);}
+     if(SoftAlert.Show("Оставить:\n"+keep.Path+"\n\nВ карантин остальные "+remove.Count+" копий?\n"+Theme.Size(remove.Sum(n=>n.Bytes))+" (логический объём). Место не освобождается, восстановление через карантин.","Проверка",MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;
+     foreach(var n in remove){if(!File.Exists(keep.Path))throw new IOException("Сохраняемый файл исчез.");Safety.ValidateFile(n);Quarantine.Move(n);if(File.Exists(n.Path))throw new IOException("Файл остался на месте.");MarkRemoved(n);}
      status.Text="Копии перемещены из исходных папок.";
     }catch(Exception x){SoftAlert.Show(x.Message,"Дубликаты");}
     finally{duplicates.Clear();dupReady=false;f.Close();mode.SelectedIndex=0;map.Set(folder);RefreshView();}
@@ -183,10 +184,10 @@ partial class MainForm {
   }catch(OperationCanceledException){status.Text="Отменено.";}catch(Exception x){SoftAlert.Show(x.Message);}finally{EndPro();}
  }
  void Settings(){
-  if(busy)return;using(var f=Dialog("Оформление",480,300)){
+  if(busy)return;using(var f=Dialog("Оформление",510,390)){
    var p=new FlowLayoutPanel{Dock=DockStyle.Fill,FlowDirection=FlowDirection.TopDown,WrapContents=false,Padding=new Padding(12),AutoScroll=true};
    p.Controls.Add(LabelText("Тема",10,Theme.Text,FontStyle.Bold));var themes=Combo(210);themes.Items.AddRange(new[]{"Night Drive • Зима 2027","Тёмная","Светлая"});themes.SelectedIndex=ProConfig.Winter?0:ProConfig.Light?2:1;p.Controls.Add(themes);
-   p.Controls.Add(LabelText("Размер шрифта",10,Theme.Text,FontStyle.Bold));var size=Combo(110);size.Items.AddRange(new object[]{9,10,11,12,13});size.SelectedIndex=ProConfig.FontSize-9;p.Controls.Add(size);var save=ButtonText("Сохранить настройки",180,true);p.Controls.Add(save);
+   p.Controls.Add(LabelText("Размер шрифта",10,Theme.Text,FontStyle.Bold));var size=Combo(110);size.Items.AddRange(new object[]{8,9,10,11,12,13,14,15,16});size.SelectedIndex=ProConfig.FontSize-8;p.Controls.Add(size);var save=ButtonText("Сохранить настройки",180,true);p.Controls.Add(save);
    save.Click+=(s,e)=>{try{ProConfig.Save(themes.SelectedIndex,(int)size.SelectedItem);SoftAlert.Show("Настройки сохранены. Перезапустите приложение, чтобы применить.","Настройки");f.Close();}catch(Exception x){SoftAlert.Show(x.Message);}};f.Controls.Add(p);f.ShowDialog(this);
   }
  }
