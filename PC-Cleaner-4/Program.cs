@@ -46,7 +46,10 @@ partial class Shell {
     }finally{Directory.Delete(altDir,true);}
    }
    BeginScan(p);for(int i=0;i<200&&cancel!=null;i++)await Task.Delay(50);
-   Check(result!=null&&result.Files.Count==5,"UI scan: "+result?.Files.Count+" "+notice);Select(2);Check(shown.Count==4,"managed model not selectable");
+   Check(result!=null&&result.Files.Count==5,"UI scan: "+result?.Files.Count+" "+notice);make(@"Downloads\extra.gguf",170);await Task.Delay(500);Quick();for(int i=0;i<200&&cancel!=null;i++)await Task.Delay(50);
+   Check(result!=null&&result.Files.Count==6&&notice.Contains("Обновлено"),"incremental scan: "+notice);
+   File.Delete(Path.Combine(p,@"Downloads\extra.gguf"));await Task.Delay(500);Quick();for(int i=0;i<200&&cancel!=null;i++)await Task.Delay(50);
+   Check(result!=null&&result.Files.Count==5,"incremental removal");Select(2);Check(shown.Count==4,"managed model not selectable");
    shown[0].Mark=true;query="no-match";Refresh();Check(counter.Text.EndsWith("1"),"hidden marks");
    foreach(int i in new[]{3,4,5,6,7,8,9,10}){Select(i);await Task.Delay(75);}
    theme=0;zoom=100;Width=1420;Height=930;Select(0);await Task.Delay(600);
@@ -60,7 +63,7 @@ partial class Shell {
    Width=1024;Height=740;zoom=150;Select(10);await Task.Delay(550);Picture("Scale");
    zoom=100;Select(2);await Task.Delay(350);Picture("List");
    Check(grid!=null&&grid.ActualWidth>300&&grid.Items.Count==9,"adaptive grid");
-   File.WriteAllText("PASS.txt","Windows x64: scan, safety, UI, quarantine, SQLite and duplicate checks passed. Test files only.");
+   File.WriteAllText("PASS.txt","Windows x64: scan, incremental refresh, safety, UI, quarantine, SQLite and duplicate checks passed. Test files only.");
   }finally{Directory.Delete(dir,true);}
  }
 }
