@@ -112,17 +112,21 @@ partial class Shell {
  }
  Border LiveCard(string name,string icon,string hue,string desc,out Dial d,out TextBlock info,Action open){
   var heading=new DockPanel();var emblem=Emblem(icon,hue);DockPanel.SetDock(emblem,Dock.Left);heading.Children.Add(emblem);var title=T(name,font+3,"ink",true);title.Margin=new Thickness(10,0,0,0);heading.Children.Add(title);
-  info=T(desc,font-1,"muted");info.TextTrimming=TextTrimming.CharacterEllipsis;info.TextWrapping=TextWrapping.NoWrap;info.Margin=new Thickness(0,6,0,0);
-  d=new Dial{Hue=(Color)ColorConverter.ConvertFromString(hue),Ink=B("ink"),Muted=B("muted"),Height=118};
+  info=T(desc,font-1,"muted");info.TextTrimming=TextTrimming.CharacterEllipsis;info.TextWrapping=TextWrapping.Wrap;info.MaxHeight=font*3;info.Margin=new Thickness(0,8,0,8);
+  info.SetBinding(FrameworkElement.ToolTipProperty,new System.Windows.Data.Binding("Text"){Source=info});
+  d=new Dial{Hue=(Color)ColorConverter.ConvertFromString(hue),Ink=B("ink"),Muted=B("muted"),Height=135,MinWidth=105};
   var footer=Btn("Подробнее  ›",open,false);footer.HorizontalAlignment=HorizontalAlignment.Left;footer.Padding=new Thickness(9,5,9,5);footer.Margin=new Thickness(0);
-  var g=Stack(heading,info,d,footer);return Frost(g,hue,13);
+  if((ActualWidth>0?ActualWidth:Width)*100/zoom<880)return Frost(Stack(heading,info,d,footer),hue,11);
+  var labels=Stack(heading,info,footer);labels.VerticalAlignment=VerticalAlignment.Center;
+  var g=new Grid();g.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(1.08,GridUnitType.Star)});g.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(1,GridUnitType.Star)});
+  g.Children.Add(labels);Grid.SetColumn(d,1);g.Children.Add(d);return Frost(g,hue,14);
  }
  void Dashboard(){
   dashPanel=content;
   var header=new DockPanel{Margin=new Thickness(0,0,8,14)};
   liveText=T("Подключаю счётчики…",12,"muted");DockPanel.SetDock(liveText,Dock.Right);header.Children.Add(liveText);
   header.Children.Add(T("Состояние компьютера",font+9,"ink",true));content.Children.Add(header);
-  var metrics=new UniformGrid{Columns=narrow?2:4};
+  var metrics=new UniformGrid{Columns=2};
   metrics.Children.Add(LiveCard("Процессор","\uE950","#43BEFF","Процессор",out cpuDial,out cpuText,()=>Select(11)));
   metrics.Children.Add(LiveCard("Память","\uE7F1","#A978FF","Оперативная память",out ramDial,out ramText,()=>Select(11)));
   metrics.Children.Add(LiveCard("Графика","\uE7F4","#F36EAE","Графический адаптер",out gpuDial,out gpuText,()=>Select(11)));
@@ -163,7 +167,7 @@ partial class Shell {
  StackPanel coreRows;
  void HardwarePage(){
   liveText=T("Подключаю счётчики…",12,"muted");content.Children.Add(liveText);
-  var metrics=new UniformGrid{Columns=narrow?2:4};
+  var metrics=new UniformGrid{Columns=2};
   metrics.Children.Add(LiveCard("Процессор","\uE950","#43BEFF","Процессор",out cpuDial,out cpuText,()=>Launch("taskmgr.exe")));
   metrics.Children.Add(LiveCard("Память","\uE7F1","#A978FF","Оперативная память",out ramDial,out ramText,()=>Launch("taskmgr.exe")));
   metrics.Children.Add(LiveCard("Графика","\uE7F4","#F36EAE","Графический адаптер",out gpuDial,out gpuText,()=>Launch("taskmgr.exe")));
