@@ -19,9 +19,9 @@ using System.Windows.Markup;
 using System.Windows.Threading;
 using Microsoft.Win32;
 using Forms=System.Windows.Forms;
-[assembly:AssemblyVersion("6.0.0.0")]
+[assembly:AssemblyVersion("6.1.0.0")]
 [assembly:AssemblyProduct("MoOLVa PC Cleaner")]
-[assembly:AssemblyTitle("MoOLVa PC Cleaner 6.0 AURORA")]
+[assembly:AssemblyTitle("MoOLVa PC Cleaner 6.1 AURORA")]
 namespace MoOLVa {
 partial class Shell:Window {
  static string[] titles={"Обзор","Карта диска","Очистка","Модели ИИ","Дубликаты","Программы","Автозагрузка","Накопители","История","Восстановление","Настройки","Оборудование"};
@@ -69,7 +69,7 @@ partial class Shell:Window {
  void Scale(int value){zoom=Math.Max(75,Math.Min(200,value));Rebuild();}
  void Full(){if(!fullscreen){oldState=WindowState;WindowState=WindowState.Normal;WindowStyle=WindowStyle.None;WindowState=WindowState.Maximized;}else{WindowState=WindowState.Normal;WindowStyle=WindowStyle.SingleBorderWindow;WindowState=oldState;}fullscreen=!fullscreen;}
  public Shell(){
-  Title="MoOLVa PC Cleaner 6.0  •  AURORA";Width=Math.Min(1450,SystemParameters.WorkArea.Width*.95);Height=Math.Min(940,SystemParameters.WorkArea.Height*.94);MinWidth=500;MinHeight=400;WindowStartupLocation=WindowStartupLocation.CenterScreen;FontFamily=new FontFamily("Segoe UI");
+  Title="MoOLVa PC Cleaner 6.1  •  AURORA";Width=Math.Min(1450,SystemParameters.WorkArea.Width*.95);Height=Math.Min(940,SystemParameters.WorkArea.Height*.94);MinWidth=500;MinHeight=400;WindowStartupLocation=WindowStartupLocation.CenterScreen;FontFamily=new FontFamily("Segoe UI");
   using(var s=Assembly.GetExecutingAssembly().GetManifestResourceStream("design"))Resources=(ResourceDictionary)XamlReader.Load(s);
   LoadConfig();Render();
   resize.Tick+=(s,e)=>{resize.Stop();if(!cleaning)Render();};
@@ -93,7 +93,7 @@ partial class Shell:Window {
   var side=new StackPanel{Margin=new Thickness(12,18,10,12)};
   var logo=Btn(collapse?"M":"MoOLVa",()=>{compact=!compact;Rebuild();},false,"Свернуть или раскрыть меню");
   logo.Foreground=light?B("#006865"):B("#E7F5FF");logo.Background=Brushes.Transparent;logo.FontSize=collapse?22:30;logo.FontWeight=FontWeights.Bold;logo.Padding=new Thickness(4);side.Children.Add(logo);
-  if(!collapse){var subtitle=T("PC CLEANER    /    6.0",12,"muted",true);subtitle.HorizontalAlignment=HorizontalAlignment.Center;subtitle.Margin=new Thickness(0,0,0,22);side.Children.Add(subtitle);}
+  if(!collapse){var subtitle=T("PC CLEANER    /    6.1",12,"muted",true);subtitle.HorizontalAlignment=HorizontalAlignment.Center;subtitle.Margin=new Thickness(0,0,0,22);side.Children.Add(subtitle);}
   foreach(int i in new[]{0,11,7,1,2,3,4,5,6,8,9,10}){int j=i;
    var nav=Btn("",()=>Select(j),false,titles[i]);nav.HorizontalContentAlignment=HorizontalAlignment.Left;nav.Padding=collapse?new Thickness(6,11,6,11):new Thickness(14,11,8,11);if(collapse)nav.HorizontalContentAlignment=HorizontalAlignment.Center;
    var p=new StackPanel{Orientation=Orientation.Horizontal};
@@ -201,7 +201,7 @@ partial class Shell:Window {
  void Results(){
   if(result==null){content.Children.Add(Panel(T(running!=null?"Поиск выполняется…":"Выберите диск и нажмите «Сканировать».",font+3)));return;}
   if(tab==2||tab==3){var filters=Row();foreach(var f in new[]{"","ИИ и модели","Кеш и дампы","Установщики","Архивы","Диск / образ","Фото","Видео","Браузеры","Игры"}){string v=f;filters.Children.Add(Btn(f==""?"Все":f,()=>{scope=v;Render();},scope==f));}content.Children.Add(filters);}
-  if(tab==3)content.Children.Add(Panel(T("Общие веса и кеши доступны для просмотра. Для их удаления используйте менеджер моделей. Автозапуск и программы проверяются отдельно.",font,"muted")));
+  if(tab==3)content.Children.Add(Panel(T("Отдельные веса можно отметить и переместить. Закройте ИИ-программу перед очисткой. Общие файлы могут использоваться несколькими моделями; карантин позволяет их вернуть.",font,"muted")));
   if(tab==4)content.Children.Add(Row(Btn("Найти одинаковые по SHA-256",Duplicates,true),T("Файлы с общим номером образуют группу.",font-1,"muted")));
   var search=new TextBox{Text=query,Width=220,ToolTip="Имя или часть пути"};
   var delay=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(270)};
@@ -224,7 +224,7 @@ partial class Shell:Window {
   grid.MouseDoubleClick+=(s,e)=>OpenCurrent();
   grid.LoadingRow+=(s,e)=>{var r=e.Row;r.ContextMenu=FileMenu((Entry)r.Item);};
   grid.UnloadingRow+=(s,e)=>e.Row.ContextMenu=null;
-  grid.PreviewKeyDown+=(s,e)=>{if(e.Key==Key.Space){Toggle();e.Handled=true;}};
+  grid.PreviewKeyDown+=(s,e)=>{if(e.Key==Key.Space){Toggle();e.Handled=true;}else if(e.Key==Key.Delete){PreviewFiles(grid.SelectedItems.Cast<Entry>().ToList());e.Handled=true;}};
   content.Children.Add(Row(Btn("Отметить выделение",Toggle),Btn("Отметить временные",()=>{foreach(var n in shown.Where(n=>n.Enabled&&n.CleanupReason=="Старые временные"))n.Mark=true;Refresh();}),Btn("Снять все",()=>{foreach(var n in alive)n.Mark=false;Refresh();}),Btn("Проводник",OpenCurrent)));
   content.Children.Add(Row(Btn("Проверить и очистить",Preview,true),Btn("Открыть корзину",()=>Launch("explorer.exe","shell:RecycleBinFolder")),Btn("Карантин",()=>Select(9))));
   content.Children.Add(grid);
@@ -268,9 +268,11 @@ partial class Shell:Window {
   dialog.Resources=Resources;
   string mode="";
   var paths=ReadBox(String.Join("\r\n\r\n",list.Select(n=>n.Path+"\r\n"+n.CleanupReason+"    "+n.Amount)),270);
-  var panel=Stack(T("Выбрано "+list.Count+" файлов   ·   "+Theme.Size(list.Sum(n=>n.Bytes)),font+5,"ink",true),T("Включены отметки за пределами фильтра. Проверьте каждый путь. Карантин сохраняет файлы на диске. Место после переноса в корзину освободится при её очистке.",font,"muted"),paths,Row(Btn("Отмена",()=>dialog.Close()),Btn("В карантин",()=>{mode="Карантин";dialog.Close();},true),Btn("В корзину Windows",()=>{mode="Корзина";dialog.Close();})));
+  var managed=list.Where(n=>n.ManagedModel).ToList();
+  string modelWarning=managed.Count==0?"":"\nМодели ИИ: "+managed.Count+". Даже закрытый файл может быть необходим нескольким моделям или программе. Закройте её. Карантин позволяет восстановить файл; корзина освобождает место только после её очистки.";
+  var panel=Stack(T("Выбрано "+list.Count+" файлов   ·   "+Theme.Size(list.Sum(n=>n.Bytes)),font+5,"ink",true),T("Включены отметки за пределами фильтра. Проверьте каждый путь. Карантин сохраняет файлы на диске. Место после переноса в корзину освободится при её очистке."+modelWarning,font,"muted"),paths,Row(Btn("Отмена",()=>dialog.Close()),Btn("В карантин",()=>{mode="Карантин";dialog.Close();},true),Btn("В корзину Windows",()=>{mode="Корзина";dialog.Close();})));
   panel.Margin=new Thickness(22);dialog.Content=new ScrollViewer{Content=panel,VerticalScrollBarVisibility=ScrollBarVisibility.Auto};dialog.ShowDialog();
-  if(mode==""||!Confirm(mode+" · переместить "+list.Count+" файлов? Проверьте, что они больше не используются. Если Windows предложит безвозвратное удаление, отмените его."))return;
+  if(mode==""||!Confirm(mode+" · переместить "+list.Count+" файлов? Проверьте, что они больше не используются. Если Windows предложит безвозвратное удаление, отмените его."+modelWarning))return;
   Apply(list,mode);
  }
  async void Apply(List<Entry> list,string mode){
@@ -289,7 +291,7 @@ partial class Shell:Window {
       if(keep==null||await Task.Run(()=>Scan.Hash(keep,c.Token)!=Scan.Hash(n,c.Token)))throw new IOException("Сохраняемая копия не подтверждена.");
      }
      if(c.IsCancellationRequested)break;
-     Safety.ValidateFile(n);if(mode=="Карантин")Quarantine.Move(n);else Bin.Send(n,hwnd);
+     Safety.ValidateFile(n,true);if(mode=="Карантин")Quarantine.Move(n);else Bin.Send(n,hwnd);
      n.Removed=true;n.Mark=false;ok++;Log(mode+"    "+n.Path);
     }catch(Exception x){errors.Add(n.Path+"    "+x.Message);Log("Пропуск    "+n.Path+"    "+x.Message);}
    }
@@ -325,15 +327,15 @@ partial class Shell:Window {
     foreach(var item in items){var n=item;body.Children.Add(Panel(Stack(T(n.Original,font,"ink",true),Row(T(Theme.Size(n.Bytes)+"   ",font,"muted"),Btn("Восстановить",()=>{
      if(Confirm("Восстановить файл?\n"+n.Original)){Quarantine.Restore(n);Log("Восстановлено    "+n.Original);notice="Восстановлено. Повторите сканирование.";Render();}
     },true)))));}
-    body.Children.Add(Row(Btn("Открыть данные приложения",()=>{Directory.CreateDirectory(ProConfig.Home);Launch("explorer.exe","\""+ProConfig.Home+"\"");}),Btn("Версии на GitHub",()=>Launch("https://github.com/svarshan/git-repo/tree/feature/pc-cleaner-6.0-aurora"))));return;
+    body.Children.Add(Row(Btn("Открыть данные приложения",()=>{Directory.CreateDirectory(ProConfig.Home);Launch("explorer.exe","\""+ProConfig.Home+"\"");}),Btn("Версии на GitHub",()=>Launch("https://github.com/svarshan/git-repo/tree/feature/pc-cleaner-6.1-model-cleaner"))));return;
    }
    var tr=Row();for(int i=0;i<themes.Length;i++){int j=i;tr.Children.Add(Btn(themes[i],()=>{theme=j;Rebuild();},i==theme));}
    var ar=Row();for(int i=0;i<colors.Length;i++){int j=i;var b=Btn(accent==j?"✓":"  ",()=>{accent=j;Rebuild();},true);b.Background=B(colors[i]);b.Width=49;b.ToolTip=new[]{"Бирюза","Синий","Сирень","Янтарь","Роза"}[i];ar.Children.Add(b);}
    var zr=Row();for(int i=75;i<=200;i+=25){int z=i;zr.Children.Add(Btn(z+"%",()=>Scale(z),z==zoom));}
    body.Children.Add(Panel(Stack(T("Оформление",font+4,"ink",true),tr,T("Цвет акцента",font,"muted"),ar,T("Масштаб интерфейса   ·   Ctrl + / − / 0",font,"muted"),zr,Row(Btn("А−",()=>{font=Math.Max(12,font-1);Rebuild();}),T("  Текст "+font+"    "),Btn("А+",()=>{font=Math.Min(21,font+1);Rebuild();}),Btn(anim?"Анимации включены":"Анимации выключены",()=>{anim=!anim;Rebuild();}),Btn("Во весь экран · F11",Full)))));
    body.Children.Add(Panel(Stack(T("Нагрузка на диск",font+4,"ink",true),Row(Btn("HDD · 1 поток",()=>{workers=1;Rebuild();},workers==1),Btn("Обычная · 2",()=>{workers=2;Rebuild();},workers==2),Btn("SSD · 4 потока",()=>{workers=4;Rebuild();},workers==4)),T("Применяется со следующего сканирования. История сохраняется на этом компьютере.",font,"muted"))));
-   body.Children.Add(Row(Btn("Вернуть прошлые настройки",()=>{if(File.Exists(config+".bak")){File.Copy(config+".bak",config,true);LoadConfig();Render();}else Note("Нет резервной копии");}),Btn("Обновления GitHub",()=>Launch("https://github.com/svarshan/git-repo/tree/feature/pc-cleaner-6.0-aurora")),Btn("Хранилище Windows",()=>Launch("ms-settings:storagesense"))));
-   body.Children.Add(T("MoOLVa PC Cleaner    /    6.0 AURORA   ·   x64",font,"muted"));
+   body.Children.Add(Row(Btn("Вернуть прошлые настройки",()=>{if(File.Exists(config+".bak")){File.Copy(config+".bak",config,true);LoadConfig();Render();}else Note("Нет резервной копии");}),Btn("Обновления GitHub",()=>Launch("https://github.com/svarshan/git-repo/tree/feature/pc-cleaner-6.1-model-cleaner")),Btn("Хранилище Windows",()=>Launch("ms-settings:storagesense"))));
+   body.Children.Add(T("MoOLVa PC Cleaner    /    6.1 AURORA   ·   x64",font,"muted"));
   }catch(Exception x){body.Children.Add(T("Не удалось получить данные. "+x.Message));}
  }
 }
