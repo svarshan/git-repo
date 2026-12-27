@@ -1,0 +1,48 @@
+name: PC Cleaner 6.0 Windows
+on:
+  push:
+    branches: [feature/pc-cleaner-6.0-aurora]
+    paths: ['PC-Cleaner-4/**','.github/workflows/pc-cleaner-6.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  portable:
+    runs-on: windows-2022
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: PC-Cleaner-4
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile x64 and installer
+        run: ./Build.ps1
+      - name: Test Windows UI and files
+        run: |
+          $p=Start-Process .\out\MoOLVa_PC_Cleaner_6.0_Portable_x64.exe -ArgumentList '--self-test' -PassThru
+          if(!$p.WaitForExit(90000)){ $p.Kill(); throw 'Timed out' }
+          if(Test-Path FAIL.txt){Get-Content FAIL.txt}
+          if($p.ExitCode -ne 0 -or !(Test-Path PASS.txt)){throw 'Tests failed'}
+          $d=Join-Path $env:RUNNER_TEMP 'MoOLVa QA'
+          $s=Start-Process .\out\MoOLVa_PC_Cleaner_6.0_Setup_x64.exe -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR=`"$d`"" -Wait -PassThru
+          if($s.ExitCode -ne 0 -or !(Test-Path "$d\MoOLVa_PC_Cleaner_6.0_Portable_x64.exe")){throw 'Install failed'}
+          $w=Start-Process "$d\MoOLVa_PC_Cleaner_6.0_Portable_x64.exe" -PassThru
+          Start-Sleep 3
+          $w.Refresh()
+          if($w.HasExited -or !$w.MainWindowHandle.ToInt64()){throw 'Window failed'}
+          $w.CloseMainWindow() | Out-Null
+          if(!$w.WaitForExit(10000)){throw 'Close failed'}
+          $u=Start-Process "$d\unins000.exe" -ArgumentList '/VERYSILENT /NORESTART' -PassThru -Wait
+          if($u.ExitCode -ne 0 -or (Test-Path "$d\MoOLVa_PC_Cleaner_6.0_Portable_x64.exe")){throw 'Uninstall failed'}
+          Add-Content PASS.txt 'Setup, start, close, uninstall passed.'
+      - name: Collect
+        run: |
+          Copy-Item *.png,PASS.txt,README.md out/
+          Get-FileHash out/*.exe | ForEach-Object { "$($_.Hash)  $(Split-Path $_.Path -Leaf)" } | Set-Content out/SHA256.txt
+          Compress-Archive -Path *.cs,Design.xaml,app.manifest,Build.ps1,Setup.iss,README.md,../MoOLVa-Disk-Analyzer-2.8/*.base64,../.github/workflows/pc-cleaner-6.yml -DestinationPath out/Source.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MoOLVa-PC-Cleaner-6.0
+          path: PC-Cleaner-4/out/
+
