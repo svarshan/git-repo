@@ -89,7 +89,7 @@ partial class Shell:Window {
   narrow=(ActualWidth>0?ActualWidth:Width)*100/zoom<1070;
   bool collapse=compact||(ActualWidth>0?ActualWidth:Width)*100/zoom<840;
   var outer=new Grid{Background=AuroraBackground(),LayoutTransform=new ScaleTransform(zoom/100d,zoom/100d)};
-  outer.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(collapse?76:Math.Max(185,font*13))});outer.ColumnDefinitions.Add(new ColumnDefinition());
+  outer.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(collapse?76:Math.Max(205,font*14))});outer.ColumnDefinitions.Add(new ColumnDefinition());
   var side=new StackPanel{Margin=new Thickness(12,18,10,12)};
   var logo=Btn(collapse?"M":"MoOLVa",()=>{compact=!compact;Rebuild();},false,"Свернуть или раскрыть меню");
   logo.Foreground=light?B("#006865"):B("#E7F5FF");logo.Background=Brushes.Transparent;logo.FontSize=collapse?22:30;logo.FontWeight=FontWeights.Bold;logo.Padding=new Thickness(4);side.Children.Add(logo);
@@ -98,7 +98,7 @@ partial class Shell:Window {
    var nav=Btn("",()=>Select(j),false,titles[i]);nav.HorizontalContentAlignment=HorizontalAlignment.Left;nav.Padding=collapse?new Thickness(6,11,6,11):new Thickness(14,11,8,11);if(collapse)nav.HorizontalContentAlignment=HorizontalAlignment.Center;
    var p=new StackPanel{Orientation=Orientation.Horizontal};
    var ic=T(glyph[i],18,tab==i&&!light?"accent":"muted");ic.FontFamily=new FontFamily("Segoe MDL2 Assets");p.Children.Add(ic);
-   if(!collapse){var lab=T(titles[i],font,tab==i?"ink":"muted",tab==i);lab.Margin=new Thickness(13,0,0,0);p.Children.Add(lab);}
+   if(!collapse){var lab=T(i==9?"Восстановить":i==11?"Система":titles[i],font-1,tab==i?"ink":"muted",tab==i);lab.Margin=new Thickness(10,0,0,0);p.Children.Add(lab);}
    nav.Content=p;nav.Background=tab==i?Gradient("#28749B"):Brushes.Transparent;nav.Margin=new Thickness(0,2,0,2);side.Children.Add(nav);
    if(i==7||i==4||i==9)side.Children.Add(new Border{Height=1,Background=B("line"),Margin=new Thickness(9,7,12,7)});
   }
