@@ -71,7 +71,7 @@ partial class Shell {
     if(n.Name.EndsWith(".tmp"))n.Category="Кеш и дампы";if(n.Name.EndsWith(".exe"))n.Category="Установщики";result.Files.Add(n);
    }
    result.Files=result.Files.Where(n=>n.Identity==null).OrderByDescending(n=>n.Bytes).ToList();root=@"D:\Пример";notice="Демонстрационные файлы  ·  проверка интерфейса";
-   Select(0);await Task.Delay(1600);Check(cpuDial!=null&&ramDial!=null&&gpuDial!=null&&diskDial!=null&&live.RamTotal>0,"live dashboard gauges and RAM");Picture("Overview");Select(7);await Task.Delay(600);Picture("Storage");Select(1);await Task.Delay(425);Picture("Map");
+   Select(0);await Task.Delay(1600);Check(cpuDial!=null&&ramDial!=null&&gpuDial!=null&&diskDial!=null&&live.RamTotal>0,"live dashboard gauges and RAM");Picture("Overview");Select(11);await Task.Delay(750);Picture("Hardware");Select(7);await Task.Delay(600);Picture("Storage");Select(1);await Task.Delay(425);Picture("Map");
    var tile=FindTile(chart);Check(tile!=null&&tile.ContextMenu!=null,"real map tile context menu");
    tile.ContextMenu.PlacementTarget=tile;tile.ContextMenu.IsOpen=true;await Task.Delay(250);var menu=tile.ContextMenu;menu.UpdateLayout();if(menu.ActualWidth>0&&menu.ActualHeight>0){
     var bmpMenu=new RenderTargetBitmap((int)Math.Ceiling(menu.ActualWidth),(int)Math.Ceiling(menu.ActualHeight),96,96,PixelFormats.Pbgra32);
