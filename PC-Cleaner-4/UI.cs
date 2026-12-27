@@ -24,8 +24,8 @@ using Forms=System.Windows.Forms;
 [assembly:AssemblyTitle("MoOLVa PC Cleaner 6.0 AURORA")]
 namespace MoOLVa {
 partial class Shell:Window {
- static string[] titles={"Обзор","Карта диска","Очистка","Модели ИИ","Дубликаты","Программы","Автозагрузка","Накопители","История","Восстановление","Настройки"};
- static string[] glyph={"\uE80F","\uECA5","\uE74D","\uE950","\uE8C8","\uE71D","\uE768","\uE9D9","\uE81C","\uE7A7","\uE713"};
+ static string[] titles={"Обзор","Карта диска","Очистка","Модели ИИ","Дубликаты","Программы","Автозагрузка","Накопители","История","Восстановление","Настройки","Оборудование"};
+ static string[] glyph={"\uE80F","\uECA5","\uE74D","\uE950","\uE8C8","\uE71D","\uE768","\uE9D9","\uE81C","\uE7A7","\uE713","\uE950"};
  static string[] colors={"#37D5CC","#7BAFFF","#BE9BFF","#F2AF66","#FB819A"};
  static string[] themes={"Aurora","Светлая","AMOLED","Night Drive"};
  static string[] categories={"ИИ и модели","Архивы","Установщики","Кеш и дампы","Диск / образ","Прочее","Фото","Видео","Документы","Аудио"};
@@ -94,13 +94,13 @@ partial class Shell:Window {
   var logo=Btn(collapse?"M":"MoOLVa",()=>{compact=!compact;Rebuild();},false,"Свернуть или раскрыть меню");
   logo.Foreground=light?B("#006865"):B("#E7F5FF");logo.Background=Brushes.Transparent;logo.FontSize=collapse?22:30;logo.FontWeight=FontWeights.Bold;logo.Padding=new Thickness(4);side.Children.Add(logo);
   if(!collapse){var subtitle=T("PC CLEANER    /    6.0",12,"muted",true);subtitle.HorizontalAlignment=HorizontalAlignment.Center;subtitle.Margin=new Thickness(0,0,0,22);side.Children.Add(subtitle);}
-  for(int i=0;i<titles.Length;i++){int j=i;
+  foreach(int i in new[]{0,11,7,1,2,3,4,5,6,8,9,10}){int j=i;
    var nav=Btn("",()=>Select(j),false,titles[i]);nav.HorizontalContentAlignment=HorizontalAlignment.Left;nav.Padding=collapse?new Thickness(6,11,6,11):new Thickness(14,11,8,11);if(collapse)nav.HorizontalContentAlignment=HorizontalAlignment.Center;
    var p=new StackPanel{Orientation=Orientation.Horizontal};
    var ic=T(glyph[i],18,tab==i&&!light?"accent":"muted");ic.FontFamily=new FontFamily("Segoe MDL2 Assets");p.Children.Add(ic);
    if(!collapse){var lab=T(titles[i],font,tab==i?"ink":"muted",tab==i);lab.Margin=new Thickness(13,0,0,0);p.Children.Add(lab);}
    nav.Content=p;nav.Background=tab==i?Gradient("#28749B"):Brushes.Transparent;nav.Margin=new Thickness(0,2,0,2);side.Children.Add(nav);
-   if(i==4||i==9)side.Children.Add(new Border{Height=1,Background=B("line"),Margin=new Thickness(9,7,12,7)});
+   if(i==7||i==4||i==9)side.Children.Add(new Border{Height=1,Background=B("line"),Margin=new Thickness(9,7,12,7)});
   }
   var sidebar=new Border{Margin=new Thickness(8,8,0,8),CornerRadius=new CornerRadius(17),BorderThickness=new Thickness(1),BorderBrush=B("line"),Background=Glass("#3480AC"),Child=new ScrollViewer{Content=side,Background=Brushes.Transparent,VerticalScrollBarVisibility=ScrollBarVisibility.Auto}};outer.Children.Add(sidebar);
   frame=new Grid{Margin=new Thickness(narrow?15:24,14,narrow?8:16,9)};
@@ -130,7 +130,7 @@ partial class Shell:Window {
    if(result!=null&&cancel==null)tools.Children.Add(Btn("Быстро обновить",Quick,false,"Проверить изменённые папки. При потере событий запустится полный обход."));
    if(cancel==null)tools.Children.Add(Btn(inventory?"Все крупные":"Только очистка",()=>{inventory=!inventory;BeginScan(root);},inventory,"Режим просмотра включает крупные личные файлы только для чтения."));
   }
-  if(tab==0)Dashboard();else if(tab<=4)Results();else Extra();
+  if(tab==0)Dashboard();else if(tab==11)HardwarePage();else if(tab<=4)Results();else Extra();
   if(anim)content.BeginAnimation(OpacityProperty,new DoubleAnimation(.72,1,TimeSpan.FromMilliseconds(260)){EasingFunction=new QuadraticEase{EasingMode=EasingMode.EaseOut}});
  }
  IEnumerable<DriveInfo> Drives(){
