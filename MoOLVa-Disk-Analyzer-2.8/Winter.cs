@@ -54,7 +54,7 @@ class WinterHeader:Control{
  }
  protected override void OnPaint(PaintEventArgs e){
   base.OnPaint(e);var g=e.Graphics;var rect=ClientRectangle;if(rect.Width<2||rect.Height<2)return;g.SmoothingMode=SmoothingMode.AntiAlias;
-  if(!ProConfig.Winter){g.Clear(Theme.Panel);using(var f=new Font("Segoe UI",18,FontStyle.Bold))TextRenderer.DrawText(g,"MoOLVa  •  Анализатор дисков 2.8",f,rect,Theme.Text,TextFormatFlags.VerticalCenter|TextFormatFlags.Left|TextFormatFlags.EndEllipsis);return;}
+  if(!ProConfig.Winter){g.Clear(Theme.Panel);using(var f=new Font("Segoe UI",18,FontStyle.Bold))TextRenderer.DrawText(g,"MoOLVa  •  PC Cleaner 3.0",f,rect,Theme.Text,TextFormatFlags.VerticalCenter|TextFormatFlags.Left|TextFormatFlags.EndEllipsis);return;}
   g.Clear(SoftPaint.ParentColor(this));var state=g.Save();using(var clip=SoftPaint.Round(new RectangleF(0,0,rect.Width-1,rect.Height-1),14))g.SetClip(clip);using(var bg=new LinearGradientBrush(rect,Color.FromArgb(8,13,22),Color.FromArgb(32,54,78),LinearGradientMode.Horizontal))g.FillRectangle(bg,rect);
   float h=rect.Height,w=rect.Width;float art=Math.Max(w*.45f,w-480);float forest=w-art;
   using(var moon=new SolidBrush(Color.FromArgb(80,167,220,255)))g.FillEllipse(moon,w-h*1.6f,h*.12f,h*.60f,h*.60f);
@@ -70,7 +70,7 @@ class WinterHeader:Control{
   // Keep the text area calm; all animation is confined to the illustration.
   int pad=18,tw=(int)Math.Max(120,art-14);using(var brand=new Font("Segoe UI",h<78?17:24,FontStyle.Bold))using(var sub=new Font("Segoe UI",h<78?10:12,FontStyle.Regular))using(var tag=new Font("Segoe UI",9,FontStyle.Bold)){
    Color gold=Color.FromArgb(185,230,255);TextRenderer.DrawText(g,"MoOLVa",brand,new Rectangle(pad,h<78?3:12,tw-pad,(int)(h*.42f)),gold,TextFormatFlags.NoPrefix|TextFormatFlags.EndEllipsis|TextFormatFlags.SingleLine);
-   TextRenderer.DrawText(g,"SAFE CLEAN  •  NIGHT DRIVE 2.8",sub,new Rectangle(pad,h<78?28:51,tw-pad,28),Color.FromArgb(235,249,245),TextFormatFlags.EndEllipsis|TextFormatFlags.SingleLine);
+   TextRenderer.DrawText(g,"SAFE CLEAN  •  NIGHT DRIVE 3.0",sub,new Rectangle(pad,h<78?28:51,tw-pad,28),Color.FromArgb(235,249,245),TextFormatFlags.EndEllipsis|TextFormatFlags.SingleLine);
    if(h>=78)TextRenderer.DrawText(g,"С НОВЫМ 2027 ГОДОМ!",tag,new Rectangle(pad,81,tw-pad,22),Color.FromArgb(163,205,238),TextFormatFlags.SingleLine|TextFormatFlags.EndEllipsis);
   }
   using(var p=new Pen(Color.FromArgb(100,190,255),2))g.DrawLine(p,0,h-2,w,h-2);g.Restore(state);
