@@ -31,7 +31,7 @@ namespace MoOLVa{
    using(var p=new Pen(Theme.Accent,2)){p.StartCap=LineCap.Round;p.EndCap=LineCap.Round;g.DrawLine(p,20,r.Height-11,Math.Min(216,r.Width/4),r.Height-11);}
    using(var brand=new Font("Segoe UI Semibold",r.Height<85?20:26,FontStyle.Bold))using(var sub=new Font("Segoe UI",9,FontStyle.Regular))using(var number=new Font("Segoe UI Semibold",r.Height<85?18:25,FontStyle.Bold)){
     TextRenderer.DrawText(g,"MoOLVa",brand,new Rectangle(18,9,250,42),Color.FromArgb(238,247,255),TextFormatFlags.NoPrefix|TextFormatFlags.SingleLine|TextFormatFlags.EndEllipsis);
-    TextRenderer.DrawText(g,"NIGHT DRIVE  /  SAFE CLEAN 2.8",sub,new Rectangle(20,r.Height<85?43:53,Math.Min(310,r.Width-150),22),Theme.Accent,TextFormatFlags.SingleLine|TextFormatFlags.EndEllipsis);
+    TextRenderer.DrawText(g,"PC CLEANER  /  SAFE CLEAN 3.0",sub,new Rectangle(20,r.Height<85?43:53,Math.Min(310,r.Width-150),22),Theme.Accent,TextFormatFlags.SingleLine|TextFormatFlags.EndEllipsis);
     if(r.Width>765){int mx=Math.Max(320,r.Width/3),mw=Math.Max(155,art-mx+80);TextRenderer.DrawText(g,metrics,number,new Rectangle(mx,8,mw,42),Color.White,TextFormatFlags.SingleLine|TextFormatFlags.EndEllipsis);TextRenderer.DrawText(g,caption,sub,new Rectangle(mx,r.Height<85?43:53,mw,22),Theme.Muted,TextFormatFlags.SingleLine|TextFormatFlags.EndEllipsis);}
    }
    for(int i=0;i<3;i++){Rectangle b=ControlBox(i);if(i==hover)SoftPaint.Fill(g,b,6,i==2?Color.FromArgb(155,45,43):Color.FromArgb(100,66,100,125));using(var p=new Pen(Color.FromArgb(227,242,252),1.6f)){float cx=b.Left+b.Width/2f,cy=b.Top+b.Height/2f;if(i==0)g.DrawLine(p,cx-5,cy+3,cx+5,cy+3);else if(i==1){g.DrawRectangle(p,cx-5,cy-5,10,10);}else{g.DrawLine(p,cx-5,cy-5,cx+5,cy+5);g.DrawLine(p,cx-5,cy+5,cx+5,cy-5);}}}
