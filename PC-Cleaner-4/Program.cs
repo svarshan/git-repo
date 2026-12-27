@@ -71,7 +71,7 @@ partial class Shell {
     if(n.Name.EndsWith(".tmp"))n.Category="Кеш и дампы";if(n.Name.EndsWith(".exe"))n.Category="Установщики";result.Files.Add(n);
    }
    result.Files=result.Files.Where(n=>n.Identity==null).OrderByDescending(n=>n.Bytes).ToList();root=@"D:\Пример";notice="Демонстрационные файлы  ·  проверка интерфейса";
-   Select(0);await Task.Delay(425);Picture("Overview");Select(1);await Task.Delay(425);Picture("Map");
+   Select(0);await Task.Delay(1600);Check(cpuDial!=null&&ramDial!=null&&gpuDial!=null&&diskDial!=null&&live.RamTotal>0,"live dashboard gauges and RAM");Picture("Overview");Select(7);await Task.Delay(600);Picture("Storage");Select(1);await Task.Delay(425);Picture("Map");
    var tile=FindTile(chart);Check(tile!=null&&tile.ContextMenu!=null,"real map tile context menu");
    tile.ContextMenu.PlacementTarget=tile;tile.ContextMenu.IsOpen=true;await Task.Delay(250);var menu=tile.ContextMenu;menu.UpdateLayout();if(menu.ActualWidth>0&&menu.ActualHeight>0){
     var bmpMenu=new RenderTargetBitmap((int)Math.Ceiling(menu.ActualWidth),(int)Math.Ceiling(menu.ActualHeight),96,96,PixelFormats.Pbgra32);
@@ -81,7 +81,7 @@ partial class Shell {
    Width=1024;Height=740;zoom=150;Select(10);await Task.Delay(550);Picture("Scale");
    zoom=100;Select(2);await Task.Delay(350);Picture("List");
    Check(grid!=null&&grid.ActualWidth>300&&grid.Items.Count==9,"adaptive grid");
-   File.WriteAllText("PASS.txt","Windows x64: map/menu/ring/tree, protected menu, read-only inventory, scan, incremental refresh, safety, UI, quarantine, SQLite and duplicate checks passed. Test files only.");
+   File.WriteAllText("PASS.txt","Windows x64: Aurora dashboard, live memory, map/menu/ring/tree, protected menu, read-only inventory, scan, incremental refresh, safety, UI, quarantine, SQLite and duplicate checks passed. Test files only.");
   }finally{Directory.Delete(dir,true);}
  }
 }
