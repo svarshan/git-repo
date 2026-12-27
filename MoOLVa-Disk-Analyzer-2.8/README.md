@@ -1,2 +1,10 @@
-# MoOLVa Disk Analyzer 2.8 Night Drive — multi-volume scan fix
-Safe scanning on every fixed local drive, not just the current user's C: profile. Recognized download/installer folders, old temporary remnants, standalone model weights and large archives/ISO files (>=64 MiB, older than seven days) outside protected software/system folders are marked for **manual review**, never automatically bulk-selected. Known local caches remain eligible for cache marking. Personal documents and protected system/installed software folders remain excluded. Scan status reports examined objects, exclusions, errors and candidate counts even when no candidates are found. Regression creates a controlled fixture on the real secondary fixed drive, scans it through the scanner and the actual UI, verifies review-only classifications and revalidation, and cleans only its own test files.
+# MoOLVa PC Cleaner 3.0 RC — кандидат на выпуск
+База: версия 2.8 Multidrive, commit 9941ca4d3b4f7ec08b30e280c87816f1430cfe70. Предыдущая ветка не изменена.
+- Windows x64, .NET Framework 4.8 (используется существующий WinForms стек); Portable EXE без установки приложения.
+- Сканирование фиксированных и съёмных дисков; смена диска во время поиска отменяет прежний обход и запускает новый; результат отменённого тома не отображается.
+- Только распознанные кандидаты. Системные/программные пути, общие хранилища моделей, другие пользовательские профили, ссылки, hard links и недоступные идентификаторы исключены. Недавние отдельные скачанные модели и установщики показываются только для ручной проверки.
+- Карантин вместо необратимого удаления: файл перемещается в соседний MoOLVa_Quarantine, журнал в локальном профиле; меню «Инструменты → Карантин и восстановление». При конфликте восстановления не перезаписывает.
+- Карантин не освобождает место. Не удаляйте его вручную до проверки. Модели при возможной активности ИИ-среды блокируются. Прямое удаление общих хранилищ, установленных пакетов, браузерных кешей запрещено.
+- Тёмная тема и отключённый снег по умолчанию, расширенная величина шрифта после перезапуска, счётчик отмеченных вне фильтра. Экспорт CSV требует предупреждения.
+- RC не заменяет проверку на физическом ПК. Не заявляется полная гарантия защиты от конкурентной подмены путей, проверка всех DPI или полная поддержка 3.0 ТЗ.
+- Для отката используйте прежний EXE 2.8 из сохранённой ветки; настройки 3.0 хранятся отдельно. Восстановите файлы карантина перед откатом.
