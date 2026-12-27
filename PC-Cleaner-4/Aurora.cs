@@ -65,6 +65,7 @@ sealed class LiveStats {
   var r=Wmi(@"root\cimv2","SELECT Name,UtilizationPercentage FROM Win32_PerfFormattedData_GPUPerformanceCounters_GPUEngine","Name","UtilizationPercentage");
   if(r.Count==0)return null;double sum=0;bool ok=false;foreach(var d in r.Where(d=>d["Name"].IndexOf("engtype_3D",StringComparison.OrdinalIgnoreCase)>=0)){double v;if(double.TryParse(d["UtilizationPercentage"],NumberStyles.Any,CultureInfo.InvariantCulture,out v)){sum+=v;ok=true;}}return ok?Math.Min(100,sum):(double?)null;
  }
+ public static List<Dictionary<string,string>> CoreLoads()=>Wmi(@"root\cimv2","SELECT Name,PercentProcessorTime FROM Win32_PerfFormattedData_PerfOS_Processor","Name","PercentProcessorTime");
  public static List<Dictionary<string,string>> Physical()=>Wmi(@"root\Microsoft\Windows\Storage","SELECT DeviceId,FriendlyName,MediaType,BusType,HealthStatus,Size,FirmwareVersion FROM MSFT_PhysicalDisk","DeviceId","FriendlyName","MediaType","BusType","HealthStatus","Size","FirmwareVersion");
  public static List<Dictionary<string,string>> Reliability()=>Wmi(@"root\Microsoft\Windows\Storage","SELECT DeviceId,Temperature,Wear,PowerOnHours,ReadErrorsTotal,WriteErrorsTotal FROM MSFT_StorageReliabilityCounter","DeviceId","Temperature","Wear","PowerOnHours","ReadErrorsTotal","WriteErrorsTotal");
 }
@@ -91,16 +92,16 @@ partial class Shell {
  void InitLive(){
   if(liveTimer!=null)return;
   live.Fast();liveTimer=new DispatcherTimer{Interval=TimeSpan.FromSeconds(1.2)};
-  liveTimer.Tick+=(a,e)=>{if(tab!=0||closed)return;live.Fast();UpdateLive();if(++liveTick%5==1)SlowLive();};liveTimer.Start();SlowLive();
+  liveTimer.Tick+=(a,e)=>{if((tab!=0&&tab!=11)||closed)return;live.Fast();UpdateLive();if(++liveTick%5==1)SlowLive();};liveTimer.Start();SlowLive();
  }
  async void SlowLive(){
   if(gpuBusy||closed)return;gpuBusy=true;
-  try{bool names=!namesLoaded;var values=await Task.Run(()=>new{CPU=names?LiveStats.Names("SELECT Name FROM Win32_Processor"):"",GPU=names?LiveStats.Names("SELECT Name FROM Win32_VideoController"):"",Load=LiveStats.GpuLoad()});
-   if(closed)return;if(names){if(values.CPU!="")live.CpuName=values.CPU;if(values.GPU!="")live.GpuName=values.GPU;namesLoaded=true;}live.Gpu=values.Load;UpdateLive();
+  try{bool names=!namesLoaded;var values=await Task.Run(()=>new{CPU=names?LiveStats.Names("SELECT Name FROM Win32_Processor"):"",GPU=names?LiveStats.Names("SELECT Name FROM Win32_VideoController"):"",Load=LiveStats.GpuLoad(),Cores=LiveStats.CoreLoads()});
+   if(closed)return;if(names){if(values.CPU!="")live.CpuName=values.CPU;if(values.GPU!="")live.GpuName=values.GPU;namesLoaded=true;}live.Gpu=values.Load;UpdateLive();if(tab==11&&coreRows!=null){coreRows.Children.Clear();foreach(var r in values.Cores.Where(r=>val(r,"Name")!="_Total").Take(32)){double v;if(!double.TryParse(val(r,"PercentProcessorTime"),out v))continue;var row=new DockPanel();var label=T("Поток "+val(r,"Name"),font-1,"muted");label.Width=95;DockPanel.SetDock(label,Dock.Left);row.Children.Add(label);var pct=T(v.ToString("0")+"%",font-1,"ink");pct.Width=42;DockPanel.SetDock(pct,Dock.Right);row.Children.Add(pct);row.Children.Add(Bar(v/100,"#43BEFF"));coreRows.Children.Add(row);}if(coreRows.Children.Count==0)coreRows.Children.Add(T("Счётчик отдельных ядер недоступен",font,"muted"));}
   }catch{}finally{gpuBusy=false;}
  }
  void UpdateLive(){
-  if(tab!=0||cpuDial==null)return;
+  if((tab!=0&&tab!=11)||cpuDial==null)return;
   liveText.Text="Обновлено "+DateTime.Now.ToString("HH:mm:ss");
   cpuText.Text=live.CpuName;cpuDial.Set(live.Cpu,anim);
   ramText.Text=live.RamTotal>0?Theme.Size(live.RamTotal-live.RamFree)+" / "+Theme.Size(live.RamTotal):"Нет данных";ramDial.Set(live.Memory,anim);
@@ -122,9 +123,9 @@ partial class Shell {
   liveText=T("Подключаю счётчики…",12,"muted");DockPanel.SetDock(liveText,Dock.Right);header.Children.Add(liveText);
   header.Children.Add(T("Состояние компьютера",font+9,"ink",true));content.Children.Add(header);
   var metrics=new UniformGrid{Columns=narrow?2:4};
-  metrics.Children.Add(LiveCard("Процессор","\uE950","#43BEFF","Процессор",out cpuDial,out cpuText,()=>Select(7)));
-  metrics.Children.Add(LiveCard("Память","\uE7F1","#A978FF","Оперативная память",out ramDial,out ramText,()=>Select(7)));
-  metrics.Children.Add(LiveCard("Графика","\uE7F4","#F36EAE","Графический адаптер",out gpuDial,out gpuText,()=>Select(7)));
+  metrics.Children.Add(LiveCard("Процессор","\uE950","#43BEFF","Процессор",out cpuDial,out cpuText,()=>Select(11)));
+  metrics.Children.Add(LiveCard("Память","\uE7F1","#A978FF","Оперативная память",out ramDial,out ramText,()=>Select(11)));
+  metrics.Children.Add(LiveCard("Графика","\uE7F4","#F36EAE","Графический адаптер",out gpuDial,out gpuText,()=>Select(11)));
   metrics.Children.Add(LiveCard("Хранилище","\uE7F8","#FFC15D","Все диски",out diskDial,out diskText,()=>Select(7)));
   content.Children.Add(metrics);
   var section=new DockPanel{Margin=new Thickness(0,6,10,7)};var all=Btn("Все накопители  ›",()=>Select(7));DockPanel.SetDock(all,Dock.Right);section.Children.Add(all);section.Children.Add(T("Накопители",font+7,"ink",true));content.Children.Add(section);
@@ -158,6 +159,20 @@ partial class Shell {
   var sub=T(d.DriveFormat+"   ·   "+Theme.Size(total),font-2,"muted");
   var button=Btn("",open);button.Content=Stack(row,sub,Bar(used,hue),T(Theme.Size(free)+" свободно",font-1,"muted"));button.Background=Brushes.Transparent;button.HorizontalContentAlignment=HorizontalAlignment.Stretch;button.Padding=new Thickness(0);button.Margin=new Thickness(0);
   var box=Frost(button,hue,14);if(selected)box.BorderBrush=B(hue);return box;
+ }
+ StackPanel coreRows;
+ void HardwarePage(){
+  liveText=T("Подключаю счётчики…",12,"muted");content.Children.Add(liveText);
+  var metrics=new UniformGrid{Columns=narrow?2:4};
+  metrics.Children.Add(LiveCard("Процессор","\uE950","#43BEFF","Процессор",out cpuDial,out cpuText,()=>Launch("taskmgr.exe")));
+  metrics.Children.Add(LiveCard("Память","\uE7F1","#A978FF","Оперативная память",out ramDial,out ramText,()=>Launch("taskmgr.exe")));
+  metrics.Children.Add(LiveCard("Графика","\uE7F4","#F36EAE","Графический адаптер",out gpuDial,out gpuText,()=>Launch("taskmgr.exe")));
+  metrics.Children.Add(LiveCard("Хранилище","\uE7F8","#FFC15D","Все диски",out diskDial,out diskText,()=>Select(7)));content.Children.Add(metrics);
+  Section(content,"Загрузка потоков процессора","\uE950","#43BEFF");coreRows=new StackPanel();coreRows.Children.Add(T("Получаю данные…",font,"muted"));content.Children.Add(Frost(new ScrollViewer{Content=coreRows,MaxHeight=280,VerticalScrollBarVisibility=ScrollBarVisibility.Auto},"#43BEFF"));
+  Section(content,"Сетевые интерфейсы","\uE839","#54D7A7");netText=T("↓ —     ↑ —",font+8,"ink",true);
+  content.Children.Add(Frost(Stack(T("Суммарный трафик активных интерфейсов",font,"muted"),netText),"#54D7A7"));
+  content.Children.Add(T("Температуры CPU/GPU и обороты вентиляторов не отображаются без надёжного источника данных.",font-1,"muted"));
+  content.Children.Add(Row(Btn("Диспетчер задач",()=>Launch("taskmgr.exe"),true),Btn("Диски",()=>Select(7))));InitLive();UpdateLive();SlowLive();
  }
  string storageDrive="";
  string val(Dictionary<string,string> r,string k)=>r!=null&&r.ContainsKey(k)&&!String.IsNullOrWhiteSpace(r[k])?r[k]:"н/д";
