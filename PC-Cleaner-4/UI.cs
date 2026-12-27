@@ -74,7 +74,7 @@ partial class Shell:Window {
   LoadConfig();Render();
   resize.Tick+=(s,e)=>{resize.Stop();if(!cleaning)Render();};
   SizeChanged+=(s,e)=>{resize.Stop();resize.Start();};
-  Closing+=(s,e)=>{if(cleaning){e.Cancel=true;cancel?.Cancel();Note("Завершаю текущую операцию…");return;}epoch++;cancel?.Cancel();running?.Gate.Set();};
+  Closing+=(s,e)=>{if(cleaning){e.Cancel=true;cancel?.Cancel();Note("Завершаю текущую операцию…");return;}epoch++;cancel?.Cancel();running?.Gate.Set();watch?.Dispose();};
   PreviewKeyDown+=(s,e)=>{if(e.Key==Key.F11){Full();e.Handled=true;}else if(e.Key==Key.Escape&&fullscreen)Full();
    else if(Keyboard.Modifiers==ModifierKeys.Control){if(e.Key==Key.Add||e.Key==Key.OemPlus)Scale(zoom+25);else if(e.Key==Key.Subtract||e.Key==Key.OemMinus)Scale(zoom-25);else if(e.Key==Key.D0)Scale(100);else return;e.Handled=true;}};
  }
@@ -89,13 +89,13 @@ partial class Shell:Window {
   narrow=(ActualWidth>0?ActualWidth:Width)*100/zoom<1070;
   bool collapse=compact||narrow;
   var outer=new Grid{LayoutTransform=new ScaleTransform(zoom/100d,zoom/100d)};
-  outer.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(collapse?72:Math.Max(216,font*15))});outer.ColumnDefinitions.Add(new ColumnDefinition());
+  outer.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(collapse?92:Math.Max(216,font*15))});outer.ColumnDefinitions.Add(new ColumnDefinition());
   var side=new StackPanel{Margin=new Thickness(10,18,8,12)};
   var logo=Btn(collapse?"M":"MoOLVa",()=>{compact=!compact;Rebuild();},false,"Свернуть или раскрыть меню");
   logo.Foreground=light?B("#006865"):B("accent");logo.Background=Brushes.Transparent;logo.FontSize=collapse?20:26;logo.FontWeight=FontWeights.Bold;logo.Padding=new Thickness(4);side.Children.Add(logo);
   if(!collapse){var subtitle=T("PC CLEANER    /    4.0",12,"muted",true);subtitle.HorizontalAlignment=HorizontalAlignment.Center;subtitle.Margin=new Thickness(0,0,0,22);side.Children.Add(subtitle);}
   for(int i=0;i<titles.Length;i++){int j=i;
-   var nav=Btn("",()=>Select(j),false,titles[i]);nav.HorizontalContentAlignment=HorizontalAlignment.Left;nav.Padding=new Thickness(14,11,8,11);
+   var nav=Btn("",()=>Select(j),false,titles[i]);nav.HorizontalContentAlignment=HorizontalAlignment.Left;nav.Padding=collapse?new Thickness(6,11,6,11):new Thickness(14,11,8,11);if(collapse)nav.HorizontalContentAlignment=HorizontalAlignment.Center;
    var p=new StackPanel{Orientation=Orientation.Horizontal};
    var ic=T(glyph[i],18,tab==i&&!light?"accent":"muted");ic.FontFamily=new FontFamily("Segoe MDL2 Assets");p.Children.Add(ic);
    if(!collapse){var lab=T(titles[i],font,tab==i?"ink":"muted",tab==i);lab.Margin=new Thickness(13,0,0,0);p.Children.Add(lab);}
@@ -109,7 +109,7 @@ partial class Shell:Window {
   var title=T(titles[tab],font+14,"ink",true);
   tools=Row();var head=new DockPanel{Margin=new Thickness(0,0,0,12)};
   var opts=Row(Btn("−",()=>Scale(zoom-25)),Btn(zoom+"%",()=>Scale(100)),Btn("+",()=>Scale(zoom+25)),Btn("⛶",Full,false,"На весь экран · F11"));
-  if(!narrow){DockPanel.SetDock(opts,Dock.Right);head.Children.Add(opts);}
+  if(!narrow||zoom<=100&&ActualWidth>850){DockPanel.SetDock(opts,Dock.Right);head.Children.Add(opts);}
   head.Children.Add(title);
   var top=Stack(head,tools);frame.Children.Add(top);
   content=new StackPanel{MinWidth=510};
@@ -127,6 +127,7 @@ partial class Shell:Window {
    stop=Btn("Стоп",()=>{cancel?.Cancel();running?.Gate.Set();});
    foreach(var b in new[]{d,Btn("Папка…",Choose),start,pause,stop})tools.Children.Add(b);
    pause.Visibility=running==null?Visibility.Collapsed:Visibility.Visible;stop.Visibility=cancel==null?Visibility.Collapsed:Visibility.Visible;start.IsEnabled=cancel==null;
+   if(result!=null&&cancel==null)tools.Children.Add(Btn("Быстро обновить",Quick,false,"Проверить изменённые папки. При потере событий запустится полный обход."));
   }
   if(tab==0)Overview();else if(tab<=4)Results();else Extra();
   if(anim)content.BeginAnimation(OpacityProperty,new DoubleAnimation(.55,1,TimeSpan.FromMilliseconds(155)));
@@ -134,13 +135,15 @@ partial class Shell:Window {
  IEnumerable<DriveInfo> Drives(){
   foreach(var d in DriveInfo.GetDrives()){bool ok=false;try{ok=(d.DriveType==DriveType.Fixed||d.DriveType==DriveType.Removable)&&d.IsReady&&d.TotalSize>0;}catch{}if(ok)yield return d;}
  }
- void DriveMenu(){var m=new ContextMenu();foreach(var d in Drives()){var i=new MenuItem{Header=d.Name+"     "+Theme.Size(d.AvailableFreeSpace)+" свободно"};i.Click+=(s,e)=>BeginScan(d.Name);m.Items.Add(i);}m.IsOpen=true;}
+ void DriveMenu(){var m=new ContextMenu();foreach(var d in Drives()){try{var i=new MenuItem{Header=d.Name+"     "+Theme.Size(d.AvailableFreeSpace)+" свободно"};i.Click+=(s,e)=>BeginScan(d.Name);m.Items.Add(i);}catch{}}m.IsOpen=true;}
  void Choose(){using(var d=new Forms.FolderBrowserDialog{ShowNewFolderButton=false,Description="Выберите папку для анализа"})if(d.ShowDialog()==Forms.DialogResult.OK)BeginScan(d.SelectedPath);}
  async void BeginScan(string path){
   if(cleaning)return;
   if(alive.Any(n=>n.Mark)&&!Confirm("При смене источника отметки будут сняты. Продолжить?"))return;
   int ticket=++epoch;cancel?.Cancel();running?.Gate.Set();
   var c=cancel=new CancellationTokenSource();var job=running=new Scan();
+  watch?.Dispose();watch=null;lastFull=DateTime.Now;
+  try{if(Directory.Exists(path)&&!Safety.ProtectedPath(path)){Safety.CheckAncestors(path);watch=new Watch(path);}}catch{}
   root=path;result=null;query=filter=mapPrefix="";only=false;notice="Начинаю сканирование…";if(tab>4)tab=0;
   Render();int threads=workers;
   var progress=new Progress<string>(v=>{if(ticket==epoch&&running==job&&job.Gate.IsSet)Note(v);});
@@ -150,11 +153,11 @@ partial class Shell:Window {
    result=job;notice="Проверено "+job.Count.ToString("N0")+"  ·  в отчёте "+job.Files.Count.ToString("N0")+"  ·  исключено "+job.Excluded.ToString("N0")+"  ·  пропуски "+job.Skipped;
    try{await Task.Run(()=>{using(var h=new History())h.Save(job);});}catch{if(ticket==epoch)notice+="  ·  история недоступна";}
   }catch(OperationCanceledException){if(ticket==epoch)notice="Сканирование отменено";}catch(Exception x){if(ticket==epoch)notice="Ошибка сканирования. "+x.GetBaseException().Message;}
-  finally{if(ticket==epoch){running=null;cancel=null;Render();}c.Dispose();}
+  finally{if(ticket==epoch){if(result==null){watch?.Dispose();watch=null;}running=null;cancel=null;Render();}c.Dispose();}
  }
  void Overview(){
   var drives=Drives().ToList();
-  var cards=new UniformGrid{Columns=narrow?1:Math.Min(3,Math.Max(1,drives.Count))};
+  var cards=new UniformGrid{Columns=Math.Min(narrow?2:3,Math.Max(1,drives.Count))};
   foreach(var d in drives)try{
    long total=d.TotalSize,free=d.TotalFreeSpace;double used=1d-free/(double)total;
    var label=T(d.Name.TrimEnd('\\')+"   "+(String.IsNullOrEmpty(d.VolumeLabel)?"Локальный диск":d.VolumeLabel),font+2,"ink",true);
@@ -355,6 +358,78 @@ partial class Shell:Window {
    body.Children.Add(Row(Btn("Вернуть прошлые настройки",()=>{if(File.Exists(config+".bak")){File.Copy(config+".bak",config,true);LoadConfig();Render();}else Note("Нет резервной копии");}),Btn("Обновления GitHub",()=>Launch("https://github.com/svarshan/git-repo/releases")),Btn("Хранилище Windows",()=>Launch("ms-settings:storagesense"))));
    body.Children.Add(T("MoOLVa PC Cleaner    /    4.0 PRO MAX   ·   x64",font,"muted"));
   }catch(Exception x){body.Children.Add(T("Не удалось получить данные. "+x.Message));}
+ }
+}
+
+sealed class Watch:IDisposable {
+ readonly string root;
+ readonly object sync=new object();
+ readonly HashSet<string> changed=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+ FileSystemWatcher fs;
+ bool failed;
+ public Watch(string path){
+  root=path;
+  try{
+   fs=new FileSystemWatcher(root){IncludeSubdirectories=true,InternalBufferSize=32768,NotifyFilter=NotifyFilters.FileName|NotifyFilters.DirectoryName|NotifyFilters.Size|NotifyFilters.Attributes|NotifyFilters.LastWrite};
+   fs.Created+=Change;fs.Changed+=Change;fs.Deleted+=Change;
+   fs.Renamed+=(s,e)=>{Record(e.OldFullPath);Record(e.FullPath);};
+   fs.Error+=(s,e)=>{lock(sync)failed=true;};fs.EnableRaisingEvents=true;
+  }catch{failed=true;}
+ }
+ void Change(object s,FileSystemEventArgs e){Record(e.FullPath);}
+ void Record(string path){
+  try{
+   if(ProRules.Under(path,ProConfig.Home)||(Safety.ProtectedPath(path)&&Scan.Storage(path)==""))return;
+   var d=Path.GetDirectoryName(path);
+   lock(sync){
+    if(failed)return;
+    if(string.IsNullOrEmpty(d)||changed.Count>256){failed=true;return;}
+    changed.Add(d);
+   }
+  }catch{lock(sync)failed=true;}
+ }
+ public string[] Take(){
+  lock(sync){
+   if(failed)return null;
+   var all=changed.OrderBy(x=>x.Length).ToArray();changed.Clear();
+   var dirs=new List<string>();
+   foreach(var d in all)if(!dirs.Any(x=>ProRules.Under(d,x)))dirs.Add(d);
+   return dirs.ToArray();
+  }
+ }
+ public void Dispose(){fs?.Dispose();}
+}
+partial class Shell {
+ Watch watch;
+ DateTime lastFull;
+ async void Quick(){
+  if(cleaning||cancel!=null||result==null)return;
+  if(alive.Any(n=>n.Mark)){Note("Перед быстрым обновлением снимите отметки.");return;}
+  var dirs=watch?.Take();
+  if(dirs==null||DateTime.Now-lastFull>TimeSpan.FromMinutes(30)||dirs.Any(d=>!Directory.Exists(d)||Safety.ProtectedPath(d)||string.Equals(d.TrimEnd('\\'),root.TrimEnd('\\'),StringComparison.OrdinalIgnoreCase))){BeginScan(root);return;}
+  if(dirs.Length==0){Note("Windows не сообщала об изменениях. Кнопка «Сканировать» выполняет полный обход.");return;}
+  int ticket=++epoch;
+  var c=cancel=new CancellationTokenSource();var old=result;int threads=workers;
+  running=new Scan();var job=running;notice="Обновление изменённых папок…";Render();
+  try{
+   var fresh=await Task.Run(()=>{
+    var a=new Scan{Root=old.Root,Skipped=old.Skipped};
+    foreach(var n in old.Files){c.Token.ThrowIfCancellationRequested();job.Gate.Wait(c.Token);if(!n.Removed&&!dirs.Any(d=>ProRules.Under(n.Path,d)))a.Files.Add(n);}
+    foreach(var d in dirs){
+     c.Token.ThrowIfCancellationRequested();
+     Safety.CheckAncestors(d);
+     var sub=new Scan{Gate=job.Gate}.Run(d,c.Token,_=>{},threads);
+     a.Files.AddRange(sub.Files);a.Count+=sub.Count;a.Skipped+=sub.Skipped;
+    }
+    a.Files=a.Files.GroupBy(n=>n.Identity).Select(g=>g.First()).OrderByDescending(n=>n.Bytes).ToList();
+    return a;
+   });
+   if(ticket!=epoch||c.IsCancellationRequested)return;
+   foreach(var n in fresh.Files)n.DuplicateGroup=0;
+   result=fresh;notice="Обновлено папок "+dirs.Length+"  ·  проверено объектов "+fresh.Count+"  ·  пропуски "+fresh.Skipped;
+   await Task.Run(()=>{using(var h=new History())h.Save(fresh);});
+  }catch(Exception x){if(ticket==epoch){notice=x.Message+" Выполните полный обход.";watch?.Dispose();watch=null;}}
+  finally{if(ticket==epoch){if(c.IsCancellationRequested){watch?.Dispose();watch=null;}cancel=null;running=null;Render();}c.Dispose();}
  }
 }
 }
