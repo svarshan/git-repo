@@ -31,7 +31,7 @@ static class Theme {
  }
 }
 class Entry {
- public string Name{get;set;} public string Path{get;set;} public string Category{get;set;} public string CleanupReason{get;set;} public string Identity; public bool Locked; public bool Mark{get;set;} public bool Enabled=>!Locked&&!Removed; public string Amount=>Theme.Size(Bytes); public string Date=>Modified.ToLocalTime().ToString("dd.MM.yyyy"); public string Display=> (DuplicateGroup>0?"№"+DuplicateGroup+"   ":"")+Name; public string Kind=>Category; public string Folder=>System.IO.Path.GetDirectoryName(Path); public int DuplicateGroup; public long Bytes{get;set;} public long Files,Folders; public DateTime Modified{get;set;} public bool Dir, Incomplete, Removed; public Entry Parent;
+ public string Name{get;set;} public string Path{get;set;} public string Category{get;set;} public string CleanupReason{get;set;} public string Identity; public bool Locked; public bool ManagedModel; public bool Mark{get;set;} public bool Enabled=>!Locked&&!Removed; public string Amount=>Theme.Size(Bytes); public string Date=>Modified.ToLocalTime().ToString("dd.MM.yyyy"); public string Display=> (DuplicateGroup>0?"№"+DuplicateGroup+"   ":"")+Name; public string Kind=>Category; public string Folder=>System.IO.Path.GetDirectoryName(Path); public int DuplicateGroup; public long Bytes{get;set;} public long Files,Folders; public DateTime Modified{get;set;} public bool Dir, Incomplete, Removed; public Entry Parent;
  public List<Entry> Children;
  public Entry(string path,Entry parent,bool dir) {Path=path;Parent=parent;Dir=dir;Name=System.IO.Path.GetFileName(path.TrimEnd('\\'));if(String.IsNullOrEmpty(Name))Name=path;if(dir){Category="Папка";Children=new List<Entry>();}else Category=Theme.CategoryOf(path);}
 }
@@ -46,12 +46,12 @@ static class Safety {
  static readonly string[] protectedLocations={Environment.GetFolderPath(Environment.SpecialFolder.Windows),Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86),Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData)};
  static readonly HashSet<string> protectedRoots=new HashSet<string>(new[]{"Windows","Windows.old","Program Files","Program Files (x86)","ProgramData","Recovery","System Volume Information","$Recycle.Bin","Boot","PerfLogs","Config.Msi","Documents and Settings","$WINDOWS.~BT","$WinREAgent","MSOCache","OEM","EFI","WindowsApps","WpSystem","WUDownloadCache","SteamLibrary","XboxGames","ModifiableWindowsApps"},StringComparer.OrdinalIgnoreCase);
  static readonly HashSet<string> installedSegments=new HashSet<string>(new[]{"Windows","Windows.old","Program Files","Program Files (x86)","ProgramData","WindowsApps","WpSystem","steamapps","SteamLibrary","XboxGames","ModifiableWindowsApps","Games","Игры",".git",".openclaw","OpenClawTray","ComfyUI","MoOLVa_Quarantine",".ollama",".lmstudio","huggingface","node_modules"},StringComparer.OrdinalIgnoreCase);
- public static bool ProtectedPath(string path){
+ public static bool ProtectedPath(string path,bool models=false){
   string p=Path.GetFullPath(path);string root=Path.GetPathRoot(p);
   if(protectedLocations.Any(b=>Under(p,b)))return true; if(Under(p,ProConfig.Home))return true; string users=Path.Combine(root,"Users");if(Under(p,users)&&!String.Equals(p.TrimEnd('\\'),users,StringComparison.OrdinalIgnoreCase)&&!Under(p,Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)))return true;
-  string rest=p.Substring(root.Length);int slash=rest.IndexOf('\\');string first=slash<0?rest:rest.Substring(0,slash);if(protectedRoots.Contains(first))return true;foreach(string piece in rest.Split('\\'))if(installedSegments.Contains(piece)||piece.StartsWith("models--",StringComparison.OrdinalIgnoreCase))return true;return false;
+  string rest=p.Substring(root.Length);int slash=rest.IndexOf('\\');string first=slash<0?rest:rest.Substring(0,slash);if(protectedRoots.Contains(first))return true;foreach(string piece in rest.Split('\\'))if((installedSegments.Contains(piece)||piece.StartsWith("models--",StringComparison.OrdinalIgnoreCase))&&!(models&&Scan.BypassAI(piece)))return true;return false;
  }
- public static void ValidateFile(Entry e){
+ public static void ValidateFile(Entry e,bool managed=false){
   if(e==null||e.Dir||e.Removed||e.Locked)throw new IOException("Выберите обычный файл.");
   string p=Path.GetFullPath(e.Path);
   string root=Path.GetPathRoot(p);
@@ -62,7 +62,9 @@ static class Safety {
   if(String.Equals(p,System.Reflection.Assembly.GetExecutingAssembly().Location,StringComparison.OrdinalIgnoreCase))throw new IOException("Запущенная программа исключена.");
   FileInfo f=new FileInfo(p);
   if(!f.Exists||f.Length!=e.Bytes||f.LastWriteTimeUtc!=e.Modified||String.IsNullOrEmpty(e.Identity)||FileIdentity.Read(p)!=e.Identity)throw new IOException("Файл изменился или исчез. Пересканируйте папку.");
-  if(ProtectedPath(p)||String.IsNullOrEmpty(ProRules.Candidate(p,f.LastWriteTimeUtc,f.Attributes,f.Length)))throw new IOException("Файл не соответствует безопасным правилам очистки. Удаление запрещено.");
+  if(e.ManagedModel){
+   if(!managed||!ModelPolicy.Eligible(p,f.Attributes,f.Length))throw new IOException("Модель защищена или не прошла проверку. Используйте подтверждённое перемещение модели.");
+  }else if(ProtectedPath(p)||String.IsNullOrEmpty(ProRules.Candidate(p,f.LastWriteTimeUtc,f.Attributes,f.Length)))throw new IOException("Файл не соответствует безопасным правилам очистки. Удаление запрещено.");
   if(new[]{".sys",".dll",".exe",".msi",".efi",".cab",".lnk",".msix",".appx"}.Contains(f.Extension.ToLowerInvariant())&&!ProRules.DownloadInstaller(p)&&!ProRules.PendingUpdater(p))throw new IOException("Исполняемые и системные файлы нельзя удалять из анализатора.");
  }
 }
@@ -140,14 +142,10 @@ static class FileIdentity {
   const string Folder="MoOLVa_Quarantine";
   public static void CheckActive(Entry n){
    if(n.Category!="ИИ и модели")return;
-   foreach(var p in Process.GetProcesses())using(p){
-    string name=p.ProcessName.ToLowerInvariant();
-    if(new[]{"ollama","openclaw","lmstudio","lm studio","llama","comfy","inkling","python","kobold","text-generation"}.Any(k=>name.Contains(k)))
-     throw new IOException("Возможно, ИИ-среда активна. Закройте её штатно и повторите проверку.");
-   }
+   ModelPolicy.CheckOwner(n);
   }
   public static QuarantineItem Move(Entry n){
-   Safety.ValidateFile(n);CheckActive(n);
+   Safety.ValidateFile(n,true);CheckActive(n);ModelPolicy.CheckExclusive(n);
    // Never invoke a permanent delete API. A same-parent move retains volume and inherited location.
    string parent=Path.GetDirectoryName(n.Path),id=Guid.NewGuid().ToString("N");
    string qroot=Path.Combine(parent,Folder),dir=Path.Combine(qroot,id),stored=Path.Combine(dir,"payload");
@@ -160,9 +158,9 @@ static class FileIdentity {
    using(var w=new BinaryWriter(fs)){
     w.Write("MOOLVA_Q1");w.Write(item.Original);w.Write(item.Stored);w.Write(item.Identity);w.Write(item.Bytes);w.Write(item.Ticks);w.Flush();fs.Flush(true);
    }
-   Safety.ValidateFile(n);CheckActive(n);
-   using(var guard=new FileStream(n.Path,FileMode.Open,FileAccess.Read,FileShare.None)){} // fail if currently in use
-   Safety.ValidateFile(n);Safety.CheckAncestors(dir);
+   Safety.ValidateFile(n,true);CheckActive(n);
+   ModelPolicy.CheckExclusive(n); // fail if currently in use
+   Safety.ValidateFile(n,true);Safety.CheckAncestors(dir);
    File.Move(n.Path,stored); // no overwrite; same volume; no delete fallback
    if(File.Exists(n.Path)||FileIdentity.Read(stored)!=item.Identity)throw new IOException("Требуется проверка записи карантина. Не повторяйте операцию автоматически.");
    return item;
@@ -176,7 +174,7 @@ static class FileIdentity {
     var n=new QuarantineItem{Record=record,Original=r.ReadString(),Stored=r.ReadString(),Identity=r.ReadString(),Bytes=r.ReadInt64(),Ticks=r.ReadInt64()};
     string id=Path.GetFileNameWithoutExtension(record);Guid parsed;
     if(!Guid.TryParseExact(id,"N",out parsed)||n.Bytes<0||String.IsNullOrEmpty(n.Identity))throw new IOException("Некорректные данные.");
-    if(!String.Equals(Path.GetFullPath(n.Original),n.Original,StringComparison.OrdinalIgnoreCase)||Safety.ProtectedPath(n.Original))throw new IOException("Защищённое назначение.");
+    if(!String.Equals(Path.GetFullPath(n.Original),n.Original,StringComparison.OrdinalIgnoreCase)||(Safety.ProtectedPath(n.Original)&&!ModelPolicy.Recognized(n.Original)))throw new IOException("Защищённое назначение.");
     string expected=Path.Combine(Path.GetDirectoryName(n.Original),Folder,id,"payload");
     if(!String.Equals(expected,n.Stored,StringComparison.OrdinalIgnoreCase))throw new IOException("Некорректный путь карантина.");
     return n;
