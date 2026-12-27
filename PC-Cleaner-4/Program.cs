@@ -29,7 +29,16 @@ partial class Shell {
    Action<string,int> make=(name,size)=>{var file=Path.Combine(p,name);Directory.CreateDirectory(Path.GetDirectoryName(file));using(var f=File.Create(file))f.SetLength(size);File.SetLastWriteTimeUtc(file,DateTime.UtcNow.AddDays(-12));};
    make("old.tmp",120);make("copy.tmp",120);make("personal.docx",400);make(@"Windows\protected.tmp",30);make("model.gguf",150);make(@".lmstudio\models\weights.gguf",160);make(@"Downloads\setup.exe",200);
    var a=new Scan().Run(p,CancellationToken.None,_=>{},2);
-   Check(a.Files.Count==5&&a.Files.Count(n=>n.Locked)==1,"protected files excluded, managed weights read-only, five results: "+a.Files.Count);
+   Check(a.Files.Count==5&&a.Files.Count(n=>n.ManagedModel&&n.Enabled)==1,"protected files excluded, managed weights selectable, five results: "+a.Files.Count);
+   var weight=a.Files.First(n=>n.ManagedModel);Safety.ValidateFile(weight,true);
+   bool heldDenied=false;using(var held=File.Open(weight.Path,FileMode.Open,FileAccess.Read,FileShare.None)){try{ModelPolicy.CheckExclusive(weight);}catch(IOException){heldDenied=true;}}
+   Check(heldDenied,"busy model refused");ModelPolicy.CheckExclusive(weight);
+   var mq=Quarantine.Move(weight);Check(!File.Exists(weight.Path)&&Quarantine.List().Any(x=>x.Original==weight.Path),"managed weight quarantine");Quarantine.Restore(mq);Check(File.Exists(weight.Path)&&FileIdentity.Read(weight.Path)==weight.Identity,"managed weight restore");
+   make(@"Msty\models\blobs\sha256-"+new string('a',64),210);make(@"Msty\models\blobs\manifest.json",20);make(@"Windows\.lmstudio\models\protected.gguf",10);
+   var aiScan=new Scan().Run(p,CancellationToken.None,_=>{},1);
+   Check(aiScan.Files.Any(n=>n.ManagedModel&&n.Enabled&&n.CleanupReason.StartsWith("Msty")),"Msty shared blob selectable with warning");
+   Check(aiScan.Files.All(n=>!n.Name.Equals("manifest.json")&&!n.Name.Equals("protected.gguf")),"manifest and protected system excluded");
+   File.Delete(Path.Combine(p,@"Msty\models\blobs\sha256-"+new string('a',64)));File.Delete(Path.Combine(p,@"Msty\models\blobs\manifest.json"));File.Delete(Path.Combine(p,@"Windows\.lmstudio\models\protected.gguf"));
    Check(Scan.Duplicates(a.Files,CancellationToken.None,_=>{})==1,"SHA-256 duplicates");
    var temp=a.Files.First(n=>n.Name=="old.tmp");var q=Quarantine.Move(temp);Check(!File.Exists(temp.Path)&&Quarantine.List().Count==1,"quarantine");
    File.WriteAllText(temp.Path,"collision");bool blocked=false;try{Quarantine.Restore(q);}catch(IOException){blocked=true;}
@@ -57,11 +66,14 @@ partial class Shell {
    Check(result!=null&&result.Files.Count==5,"incremental removal");
    var testFile=result.Files.First(n=>n.Enabled);var m=FileMenu(testFile);
    Check(m.Items.OfType<System.Windows.Controls.MenuItem>().Any(n=>Convert.ToString(n.Header).StartsWith("Удалить")&&n.IsEnabled),"file context delete");
-   var locked=result.Files.First(n=>n.Locked);Check(FileMenu(locked).Items.OfType<System.Windows.Controls.MenuItem>().Any(n=>Convert.ToString(n.Header).StartsWith("Удалить")&&!n.IsEnabled),"protected context delete blocked");
+   var managedEntry=result.Files.First(n=>n.ManagedModel);Check(FileMenu(managedEntry).Items.OfType<System.Windows.Controls.MenuItem>().Any(n=>Convert.ToString(n.Header).StartsWith("Удалить")&&n.IsEnabled),"model context delete enabled");
    make("private.jpg",2*1024*1024);var readOnly=new Scan{Inventory=true}.Run(p,CancellationToken.None,_=>{},1);
    Check(readOnly.Files.Any(n=>n.Name=="private.jpg"&&n.Locked),"large personal photo read-only");
    Check(new Scan().Run(p,CancellationToken.None,_=>{},1).Files.All(n=>n.Name!="private.jpg"),"personal photo hidden by default");
-   Select(2);Check(shown.Count==4,"managed model not selectable");
+   Check(FileMenu(readOnly.Files.First(n=>n.Name=="private.jpg")).Items.OfType<System.Windows.Controls.MenuItem>().Any(n=>Convert.ToString(n.Header).StartsWith("Удалить")&&!n.IsEnabled),"protected personal context delete blocked");
+   Select(3);await Task.Delay(350);Check(shown.Any(n=>n.ManagedModel&&n.Enabled),"AI list model enabled");
+   var modelRow=shown.First(n=>n.ManagedModel);grid.SelectedItem=modelRow;Toggle();Check(modelRow.Mark,"model can be marked using table selection");grid.SelectedItem=modelRow;Toggle();Check(!modelRow.Mark,"model mark can be cleared");Picture("AI");
+   Select(2);Check(shown.Count==5,"managed model selectable");
    shown[0].Mark=true;query="no-match";Refresh();Check(counter.Text.EndsWith("1"),"hidden marks");
    foreach(int i in new[]{3,4,5,6,7,8,9,10}){Select(i);await Task.Delay(75);}
    theme=0;zoom=100;Width=1420;Height=930;Select(0);await Task.Delay(600);
@@ -81,7 +93,7 @@ partial class Shell {
    Width=1024;Height=740;zoom=150;Select(10);await Task.Delay(550);Picture("Scale");
    zoom=100;Select(2);await Task.Delay(350);Picture("List");
    Check(grid!=null&&grid.ActualWidth>300&&grid.Items.Count==9,"adaptive grid");
-   File.WriteAllText("PASS.txt","Windows x64: Aurora dashboard, live memory, map/menu/ring/tree, protected menu, read-only inventory, scan, incremental refresh, safety, UI, quarantine, SQLite and duplicate checks passed. Test files only.");
+   File.WriteAllText("PASS.txt","Windows x64: model selection and context menu, busy model refusal, Msty shared weight, model quarantine/restore, protected system and manifest, Aurora dashboard, live memory, map/menu/ring/tree, protected menu, read-only inventory, scan, incremental refresh, safety, UI, quarantine, SQLite and duplicate checks passed. Test files only.");
   }finally{Directory.Delete(dir,true);}
  }
 }
