@@ -27,7 +27,7 @@ public class Bin:ISink{
  public void PreMoveItem(uint a,IntPtr b,IntPtr c,IntPtr d){}public void PostMoveItem(uint a,IntPtr b,IntPtr c,IntPtr d,int e,IntPtr f){}
  public void PreCopyItem(uint a,IntPtr b,IntPtr c,IntPtr d){}public void PostCopyItem(uint a,IntPtr b,IntPtr c,IntPtr d,int e,IntPtr f){}
  public int PreDeleteItem(uint flags,IntPtr item){
-  try{if((flags&0x80)!=0){Safety.ValidateFile(Candidate);Quarantine.CheckActive(Candidate);return 0;}}catch{}
+  try{if((flags&0x80)!=0){Safety.ValidateFile(Candidate,true);Quarantine.CheckActive(Candidate);ModelPolicy.CheckExclusive(Candidate);return 0;}}catch{}
   return unchecked((int)0x80004004);
  }
  public void PostDeleteItem(uint flags,IntPtr item,int hr,IntPtr created){Done=hr>=0&&created!=IntPtr.Zero;}
@@ -35,8 +35,8 @@ public class Bin:ISink{
  public void UpdateProgress(uint a,uint b){}public void ResetTimer(){}public void PauseTimer(){}public void ResumeTimer(){}
  [DllImport("shell32.dll",CharSet=CharSet.Unicode,PreserveSig=false)]static extern void SHCreateItemFromParsingName(string path,IntPtr binding,ref Guid iid,out IntPtr item);
  internal static void Send(Entry file,IntPtr hwnd){
-  Safety.ValidateFile(file);Quarantine.CheckActive(file);
-  using(var guard=File.Open(file.Path,FileMode.Open,FileAccess.Read,FileShare.None)){}
+  Safety.ValidateFile(file,true);Quarantine.CheckActive(file);
+  ModelPolicy.CheckExclusive(file);
   var ops=(IOps)Activator.CreateInstance(Type.GetTypeFromCLSID(new Guid("3ad05575-8857-4850-9277-11b85bdb8e09")));
   var id=new Guid("43826d1e-e718-42ee-bc55-a1e261c37bfe");IntPtr item=IntPtr.Zero;
   try{
