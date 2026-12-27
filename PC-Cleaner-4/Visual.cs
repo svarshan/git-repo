@@ -25,7 +25,7 @@ partial class Shell {
   dock.Children.Add(Stack(T(label,font-1,"muted"),T(value,font+8,"ink",true)));
   return Panel(dock,10);
  }
- ContextMenu Menu(){return new ContextMenu{Background=B("surface"),Foreground=B("ink"),BorderBrush=B("line"),Padding=new Thickness(4),FontSize=font};}
+ ContextMenu Menu(){return new ContextMenu{Resources=Resources,Background=B("surface"),Foreground=B("ink"),BorderBrush=B("line"),Padding=new Thickness(4),FontSize=font};}
  void Item(ContextMenu m,string label,Action action,bool enabled=true){
   var a=new MenuItem{Header=label,IsEnabled=enabled,Foreground=B("ink"),Padding=new Thickness(8,6,15,6)};
   a.Click+=(s,e)=>{try{action();}catch(Exception x){Error(x);}};m.Items.Add(a);
